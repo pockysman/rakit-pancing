@@ -1,0 +1,276 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #f0f7fa;
+  --surface: #ffffff;
+  --surface-muted: #e6f1f6;
+  --border: #c9dde7;
+  --border-strong: #9abccf;
+  --fg: #0e2433;
+  --fg-muted: #4b6576;
+  --primary: #0277a8;
+  --primary-hover: #02638c;
+  --primary-fg: #ffffff;
+  --accent: #0f9d8a;
+  --warning: #d97706;
+  --warning-bg: #fef3c7;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --error: #dc2626;
+  --error-bg: #fee2e2;
+  --shadow-card: 0 2px 10px -2px rgba(14, 36, 51, 0.06);
+}
+
+.dark {
+  --bg: #071520;
+  --surface: #0e2231;
+  --surface-muted: #142f42;
+  --border: #204258;
+  --border-strong: #325e79;
+  --fg: #eaf4fa;
+  --fg-muted: #96b4c8;
+  --primary: #38bdf8;
+  --primary-hover: #7dd3fc;
+  --primary-fg: #062030;
+  --accent: #2dd4bf;
+  --warning: #fbbf24;
+  --warning-bg: rgba(245, 158, 11, 0.16);
+  --success: #4ade80;
+  --success-bg: rgba(34, 197, 94, 0.16);
+  --error: #f87171;
+  --error-bg: rgba(239, 68, 68, 0.16);
+  --shadow-card: 0 4px 16px -4px rgba(0, 0, 0, 0.35);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--bg);
+  color: var(--fg);
+  overflow-x: hidden;
+  transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.card-shadow {
+  box-shadow: var(--shadow-card);
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+/* Gameplay & Water Simulation Animations */
+@keyframes pulseSlot {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(2, 119, 168, 0.38);
+  }
+  50% {
+    box-shadow: 0 0 0 6px rgba(2, 119, 168, 0);
+  }
+}
+
+@keyframes bobFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+
+@keyframes dipFloat {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  30% {
+    transform: translateY(20px);
+  }
+  65% {
+    transform: translateY(13px);
+  }
+}
+
+@keyframes waveShift {
+  0% {
+    transform: translateX(0px);
+  }
+  100% {
+    transform: translateX(-40px);
+  }
+}
+
+@keyframes currentArrow {
+  0% {
+    transform: translateX(-18px);
+    opacity: 0;
+  }
+  35% {
+    opacity: 0.7;
+  }
+  80% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translateX(28px);
+    opacity: 0;
+  }
+}
+
+@keyframes fishApproach {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  100% {
+    transform: translate(-115px, -8px);
+  }
+}
+
+@keyframes fishIdle {
+  0%, 100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-5px);
+  }
+}
+
+@keyframes liveBaitSwim {
+  0%, 100% {
+    transform: translate(0px, 0px) rotate(-2deg);
+  }
+  50% {
+    transform: translate(12px, -8px) rotate(3deg);
+  }
+}
+
+@keyframes lureRetrieve {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  25% {
+    transform: translate(-32px, -16px);
+  }
+  50% {
+    transform: translate(-64px, 4px);
+  }
+  75% {
+    transform: translate(-96px, -18px);
+  }
+  100% {
+    transform: translate(-120px, -6px);
+  }
+}
+
+@keyframes rodShake {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(2.5deg);
+  }
+  50% {
+    transform: rotate(-1deg);
+  }
+  75% {
+    transform: rotate(3.2deg);
+  }
+}
+
+@keyframes rippleExpand {
+  0% {
+    transform: scale(0.3);
+    opacity: 0.9;
+  }
+  100% {
+    transform: scale(1.65);
+    opacity: 0;
+  }
+}
+
+@keyframes pulseStrike {
+  0%, 100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+
+@keyframes swayPlant {
+  0%, 100% {
+    transform: rotate(-2.5deg);
+  }
+  50% {
+    transform: rotate(3.5deg);
+  }
+}
+
+.animate-slot-hint {
+  animation: pulseSlot 1.7s ease-in-out infinite;
+}
+
+.animate-bob {
+  animation: bobFloat 2.4s ease-in-out infinite;
+}
+
+.animate-dip {
+  animation: dipFloat 0.62s ease-in-out infinite;
+}
+
+.animate-wave {
+  animation: waveShift 3.2s linear infinite;
+}
+
+.animate-current {
+  animation: currentArrow 2.2s linear infinite;
+}
+
+.animate-fish-approach {
+  animation: fishApproach 3.3s ease-out forwards;
+}
+
+.animate-fish-idle {
+  animation: fishIdle 1.9s ease-in-out infinite;
+}
+
+.animate-live-bait {
+  animation: liveBaitSwim 2.1s ease-in-out infinite;
+}
+
+.animate-lure-retrieve {
+  animation: lureRetrieve 3.3s ease-in-out forwards;
+}
+
+.animate-rod-shake {
+  transform-origin: 40px 96px;
+  animation: rodShake 0.42s ease-in-out infinite;
+}
+
+.animate-ripple {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: rippleExpand 1.15s ease-out infinite;
+}
+
+.animate-strike-btn {
+  animation: pulseStrike 0.68s ease-in-out infinite;
+}
+
+.plant-sway {
+  transform-box: fill-box;
+  transform-origin: bottom center;
+  animation: swayPlant 3.8s ease-in-out infinite;
+}
+
+.slot-drag-over {
+  outline: 2px dashed var(--primary);
+  outline-offset: 2px;
+  background-color: var(--surface-muted);
+}
