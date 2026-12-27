@@ -1,24 +1,32 @@
 "use client";
 
 import { useState } from "react";
-import { Award, BookOpen, Compass, Star, ArrowRight } from "lucide-react";
+import { Award, BookOpen, Compass, Star, ArrowRight, Sparkles } from "lucide-react";
 import { CATEGORY_LABELS, CATEGORY_ORDER } from "@/data/rigs";
-import type { CategoryBadge, GameProgress, RigCategory, RigDefinition } from "@/types/game";
+import type { CategoryBadge, GameProgress, MedalType, RigCategory, RigDefinition } from "@/types/game";
 
 interface RigMapViewProps {
   rigs: RigDefinition[];
   progress: GameProgress;
   badges: CategoryBadge[];
   onSelectRig: (rigId: string) => void;
+  onOpenDojo: () => void;
   onOpenChallenge: () => void;
   onOpenGlossary: () => void;
 }
+
+const MEDAL_BADGE: Record<Exclude<MedalType, "none">, { label: string; color: string }> = {
+  gold: { label: "Emas", color: "text-[#ca8a04]" },
+  silver: { label: "Perak", color: "text-[#64748b]" },
+  bronze: { label: "Perunggu", color: "text-[#c2410c]" },
+};
 
 export function RigMapView({
   rigs,
   progress,
   badges,
   onSelectRig,
+  onOpenDojo,
   onOpenChallenge,
   onOpenGlossary,
 }: RigMapViewProps) {
@@ -28,6 +36,7 @@ export function RigMapView({
     filter === "semua" ? rigs : rigs.filter((rig) => rig.category === filter);
 
   const solvedCount = progress.solvedChallenges.length;
+  const dojoCount = Object.keys(progress.dojoKnots ?? {}).length;
 
   return (
     <div className="space-y-5">
@@ -35,20 +44,28 @@ export function RigMapView({
       <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4 card-shadow">
         <div className="space-y-2 max-w-2xl">
           <p className="text-xs font-bold uppercase tracking-wider text-[var(--primary)]">
-            Peta Belajar Pemancing Pemula
+            Gaya Cooking Mama · Rakit &amp; Ikat Langsung
           </p>
           <h2 className="text-xl sm:text-2xl font-extrabold leading-snug">
-            Kuasai 8 Rangkaian Pancing dari Kolam hingga Casting
+            Praktikkan Langsung Cara Mengikat 8 Rangkaian Pancing!
           </h2>
           <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
-            Mulai dari <strong>Mode Panduan</strong> untuk memahami fungsi tiap komponen, lalu uji kemampuanmu di <strong>Mode Mandiri</strong> tanpa petunjuk untuk meraih 3 bintang di setiap rangkaian. Progres tersimpan otomatis tanpa login.
+            Masukkan senar ke lubang, <strong>putar jari/mouse untuk melilit</strong>, selipkan ke loop, basahi &amp; tarik rapat, hingga gunting ujung sisa bersama <strong>Bang Mancing</strong>. Raih <strong>Medali Emas</strong> sebelum Uji Lempar ke Air!
           </p>
         </div>
         <div className="flex flex-wrap gap-2.5 shrink-0">
           <button
             type="button"
-            onClick={onOpenChallenge}
+            onClick={onOpenDojo}
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-fg)] text-xs font-bold cursor-pointer transition"
+          >
+            <Sparkles className="w-4 h-4" />
+            Dojo Simpul ({dojoCount}/4)
+          </button>
+          <button
+            type="button"
+            onClick={onOpenChallenge}
+            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold cursor-pointer transition"
           >
             <Compass className="w-4 h-4" />
             Tantangan Spot ({solvedCount}/8)
@@ -59,7 +76,7 @@ export function RigMapView({
             className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-bold cursor-pointer transition"
           >
             <BookOpen className="w-4 h-4" />
-            Glosarium &amp; Simpul
+            Glosarium
           </button>
         </div>
       </div>
@@ -132,7 +149,9 @@ export function RigMapView({
       {/* Rig Cards Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5">
         {filteredRigs.map((rig) => {
-          const stars = progress.rigs[rig.id]?.bestStars ?? 0;
+          const rp = progress.rigs[rig.id];
+          const stars = rp?.bestStars ?? 0;
+          const medal = rp?.bestMedal ?? "none";
           const isCompleted = stars > 0;
           return (
             <button
@@ -179,9 +198,17 @@ export function RigMapView({
                     ))}
                   </span>
                 </div>
-                <div className="flex items-center justify-between text-xs font-semibold text-[var(--primary)]">
-                  <span>{isCompleted ? "Ulangi Rakit" : "Mulai Rakit"}</span>
-                  <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                <div className="flex items-center justify-between text-xs font-semibold">
+                  <span className="text-[var(--primary)] inline-flex items-center gap-1">
+                    {isCompleted ? "Latih Ulang" : "Rakit & Ikat"}
+                    <ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
+                  </span>
+                  {medal !== "none" && (
+                    <span className={`inline-flex items-center gap-1 font-bold ${MEDAL_BADGE[medal].color}`}>
+                      <Award className="w-3.5 h-3.5" />
+                      {MEDAL_BADGE[medal].label}
+                    </span>
+                  )}
                 </div>
               </div>
             </button>

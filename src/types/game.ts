@@ -14,6 +14,22 @@ export type SimType =
 
 export type GameMode = "guided" | "solo";
 
+export type ActionStepType =
+  | "thread"
+  | "wind"
+  | "tuck"
+  | "wet-cinch"
+  | "snip"
+  | "attach";
+
+export type AttachVariant = "slide-depth" | "pinch-split" | "hook-bait";
+
+export type MedalType = "none" | "bronze" | "silver" | "gold";
+
+export type StepGradeLabel = "SEMPURNA!" | "BAGUS!" | "CUKUP";
+
+export type CoachMood = "ready" | "encourage" | "happy" | "celebrate";
+
 export type ComponentId =
   | "stopper"
   | "pelampung"
@@ -69,6 +85,37 @@ export interface SimCallout {
   detail: string;
 }
 
+export interface CraftStep {
+  id: string;
+  type: ActionStepType;
+  title: string;
+  coachCue: string;
+  tip: string;
+  componentId: ComponentId;
+  targetTurns?: number;
+  timerSeconds: number;
+  attachVariant?: AttachVariant;
+  depthLabel?: string;
+}
+
+export interface Point2D {
+  x: number;
+  y: number;
+}
+
+export interface WindState {
+  accumulatedRad: number;
+  lastAngle: number | null;
+  direction: 1 | -1 | 0;
+}
+
+export interface StepResult {
+  stepId: string;
+  title: string;
+  label: StepGradeLabel;
+  score: 100 | 80 | 60;
+}
+
 export interface RigDefinition {
   id: string;
   name: string;
@@ -117,13 +164,22 @@ export interface RigProgress {
   completedGuided: boolean;
   completedSolo: boolean;
   bestStars: 0 | 1 | 2 | 3;
+  bestMedal?: MedalType;
   bestMistakes: number;
+  lastPlayedAt: string;
+}
+
+export interface DojoProgress {
+  bestStars: 0 | 1 | 2 | 3;
+  bestMedal: MedalType;
+  bestScore: number;
   lastPlayedAt: string;
 }
 
 export interface GameProgress {
   version: 1;
   rigs: Record<string, RigProgress>;
+  dojoKnots: Record<string, DojoProgress>;
   solvedChallenges: string[];
   soundMuted: boolean;
   theme: "light" | "dark" | "system";

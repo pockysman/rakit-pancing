@@ -3,24 +3,27 @@
 import { useEffect, useState } from "react";
 import { Moon, RotateCcw, Star, Sun, Volume2, VolumeX } from "lucide-react";
 import { RIGS, getRigById } from "@/data/rigs";
+import { RIG_CRAFT_STEPS } from "@/data/craft-steps";
 import { getEarnedBadges, getTotalStars } from "@/lib/rig-engine";
 import {
   DEFAULT_PROGRESS,
   loadProgress,
   recordChallengeSolved,
-  recordRigCompletion,
+  recordDojoCompletion,
+  recordRigCraftCompletion,
   resetProgress,
   saveProgress,
 } from "@/lib/storage";
 import { playClick } from "@/lib/sound";
 import { RigMapView } from "@/components/game/RigMapView";
-import { WorkbenchView } from "@/components/game/WorkbenchView";
 import { GlossaryView } from "@/components/game/GlossaryView";
 import { SpotChallengeView } from "@/components/game/SpotChallengeView";
 import { WaterSimulation } from "@/components/water-sim/WaterSimulation";
-import type { GameMode, GameProgress } from "@/types/game";
+import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorkshop";
+import { DojoSimpulView } from "@/components/cooking-mama/DojoSimpulView";
+import type { GameProgress, KnotId } from "@/types/game";
 
-type Screen = "map" | "workbench" | "water" | "glossary" | "challenge";
+type Screen = "map" | "workbench" | "water" | "dojo" | "glossary" | "challenge";
 
 export function RakitPancingApp() {
   const [screen, setScreen] = useState<Screen>("map");
@@ -50,6 +53,7 @@ export function RakitPancingApp() {
   }, [progress, hydrated]);
 
   const activeRig = getRigById(activeRigId) ?? RIGS[0];
+  const activeSteps = RIG_CRAFT_STEPS[activeRig.id] ?? RIG_CRAFT_STEPS[RIGS[0].id];
   const activeRigIndex = RIGS.findIndex((r) => r.id === activeRig.id);
   const hasNextRig = activeRigIndex >= 0 && activeRigIndex < RIGS.length - 1;
   const totalStars = getTotalStars(progress, RIGS);
@@ -79,14 +83,31 @@ export function RakitPancingApp() {
     }));
   }
 
-  function handleCompleteToWater(
-    mode: GameMode,
-    mistakes: number,
-    earnedStars: 1 | 2 | 3
+  function handleRigCraftComplete(summary: {
+    stars: 1 | 2 | 3;
+    medal: "gold" | "silver" | "bronze";
+    averageScore: number;
+    mistakes: number;
+  }) {
+    setLastEarnedStars(summary.stars);
+    setProgress((prev) =>
+      recordRigCraftCompletion(
+        prev,
+        activeRig.id,
+        summary.stars,
+        summary.medal,
+        summary.mistakes
+      )
+    );
+  }
+
+  function handleDojoComplete(
+    knotId: KnotId,
+    stars: 1 | 2 | 3,
+    medal: "bronze" | "silver" | "gold",
+    score: number
   ) {
-    setLastEarnedStars(earnedStars);
-    setProgress((prev) => recordRigCompletion(prev, activeRig.id, mode, mistakes));
-    setScreen("water");
+    setProgress((prev) => recordDojoCompletion(prev, knotId, stars, medal, score));
   }
 
   function handleSolveChallenge(challengeId: string) {
@@ -102,9 +123,10 @@ export function RakitPancingApp() {
 
   const navItems: { id: Screen; label: string }[] = [
     { id: "map", label: "Peta Rangkaian" },
-    { id: "workbench", label: "Meja Rakit" },
+    { id: "workbench", label: "Rakit & Ikat" },
+    { id: "dojo", label: "Dojo Simpul" },
     { id: "challenge", label: "Tantangan Spot" },
-    { id: "glossary", label: "Glosarium & Simpul" },
+    { id: "glossary", label: "Glosarium" },
   ];
 
   return (
@@ -141,7 +163,7 @@ export function RakitPancingApp() {
                 Rakit Pancing
               </h1>
               <p className="text-xs text-[var(--fg-muted)] truncate">
-                Tutorial interaktif merakit rangkaian memancing
+                Ikat &amp; rakit rangkaian memancing dengan gerakan tangan ala Cooking Mama
               </p>
             </div>
           </button>
@@ -226,18 +248,34 @@ export function RakitPancingApp() {
             progress={progress}
             badges={badges}
             onSelectRig={openRig}
+            onOpenDojo={() => setScreen("dojo")}
             onOpenChallenge={() => setScreen("challenge")}
             onOpenGlossary={() => setScreen("glossary")}
           />
         )}
 
         {screen === "workbench" && (
-          <WorkbenchView
+          <CookingMamaWorkshop
             key={`${activeRig.id}-${workbenchKey}`}
-            rig={activeRig}
+            title={`Rakit & Ikat: ${activeRig.name}`}
+            subtitle={`${activeRig.categoryLabel} · Target: ${activeRig.targetFish.join(", ")}`}
+            steps={activeSteps}
+            knotIds={activeRig.knotIds}
+            lessonSummary={activeRig.lessonSummary}
             muted={progress.soundMuted}
+            primaryCtaLabel="Uji Lempar ke Air"
+            onBack={() => setScreen("map")}
+            onSessionComplete={handleRigCraftComplete}
+            onPrimaryCta={() => setScreen("water")}
+          />
+        )}
+
+        {screen === "dojo" && (
+          <DojoSimpulView
+            dojoProgress={progress.dojoKnots}
+            muted={progress.soundMuted}
+            onCompleteKnot={handleDojoComplete}
             onBackToMap={() => setScreen("map")}
-            onCompleteToWater={handleCompleteToWater}
           />
         )}
 
@@ -273,7 +311,7 @@ export function RakitPancingApp() {
       </main>
 
       <footer className="text-center text-xs text-[var(--fg-muted)] pt-2 pb-4">
-        Rakit Pancing · Belajar merakit rangkaian memancing untuk pemula · Progres tersimpan otomatis di browser Anda.
+        Rakit Pancing · Praktik mengikat simpul &amp; merakit 8 rangkaian pancing · Progres tersimpan otomatis di browser Anda.
       </footer>
 
       {/* Reset Progress Confirmation Modal */}
@@ -290,7 +328,7 @@ export function RakitPancingApp() {
           >
             <h3 className="text-base font-bold">Reset Semua Progres?</h3>
             <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-              Semua bintang, lencana kategori, dan tantangan spot yang sudah selesai di browser ini akan dihapus dan dimulai dari awal.
+              Semua medali, bintang, lencana kategori, progres Dojo Simpul, dan tantangan spot yang sudah selesai di browser ini akan dihapus.
             </p>
             <div className="flex justify-end gap-2">
               <button

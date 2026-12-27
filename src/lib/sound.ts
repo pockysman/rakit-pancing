@@ -63,15 +63,74 @@ export function playPlaceError(muted: boolean): void {
   playTone(230, 0.14, "sawtooth", 0.04, 170);
 }
 
+export function playWindTick(muted: boolean, turnIndex: number): void {
+  if (muted) return;
+  const base = 392 + Math.min(turnIndex, 8) * 58;
+  playTone(base, 0.08, "triangle", 0.075, base * 1.18);
+}
+
+export function playWaterDrop(muted: boolean): void {
+  if (muted) return;
+  playTone(320, 0.1, "sine", 0.09, 760);
+  playTone(580, 0.08, "sine", 0.05, 920, 0.05);
+}
+
+export function playSnipCut(muted: boolean): void {
+  if (muted) return;
+  const ctx = getAudioContext();
+  if (!ctx) return;
+
+  const bufferSize = Math.floor(ctx.sampleRate * 0.08);
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const data = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i += 1) {
+    data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 2);
+  }
+  const source = ctx.createBufferSource();
+  source.buffer = buffer;
+
+  const filter = ctx.createBiquadFilter();
+  filter.type = "highpass";
+  filter.frequency.setValueAtTime(1900, ctx.currentTime);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.14, ctx.currentTime);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.08);
+
+  source.connect(filter);
+  filter.connect(gain);
+  gain.connect(ctx.destination);
+  source.start(ctx.currentTime);
+  playTone(1250, 0.04, "triangle", 0.04, 600);
+}
+
+export function playMedalFanfare(
+  muted: boolean,
+  medal: "gold" | "silver" | "bronze"
+): void {
+  if (muted) return;
+  if (medal === "gold") {
+    playTone(523.25, 0.11, "triangle", 0.09);
+    playTone(659.25, 0.11, "triangle", 0.09, undefined, 0.09);
+    playTone(783.99, 0.12, "triangle", 0.09, undefined, 0.18);
+    playTone(1046.5, 0.34, "sine", 0.11, undefined, 0.27);
+  } else if (medal === "silver") {
+    playTone(440, 0.12, "triangle", 0.08);
+    playTone(554.37, 0.12, "triangle", 0.08, undefined, 0.1);
+    playTone(659.25, 0.28, "sine", 0.09, undefined, 0.2);
+  } else {
+    playTone(392, 0.14, "triangle", 0.07);
+    playTone(523.25, 0.24, "sine", 0.08, undefined, 0.12);
+  }
+}
+
 export function playCastSplash(muted: boolean): void {
   if (muted) return;
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  // Soft rising whoosh
   playTone(300, 0.22, "sine", 0.04, 140);
 
-  // Brief filtered noise burst for splash
   const bufferSize = Math.floor(ctx.sampleRate * 0.22);
   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
   const data = buffer.getChannelData(0);

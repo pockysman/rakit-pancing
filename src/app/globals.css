@@ -274,3 +274,39 @@ body {
   outline-offset: 2px;
   background-color: var(--surface-muted);
 }
+
+@keyframes stampPop {
+  0% {
+    transform: scale(0.45) rotate(-8deg);
+    opacity: 0;
+  }
+  55% {
+    transform: scale(1.12) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0deg);
+    opacity: 1;
+  }
+}
+
+@keyframes snipFall {
+  0% {
+    transform: translate(0px, 0px) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(28px, 95px) rotate(28deg);
+    opacity: 0;
+  }
+}
+
+.animate-stamp-pop {
+  animation: stampPop 0.38s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.animate-snip-fall {
+  transform-box: fill-box;
+  transform-origin: left center;
+  animation: snipFall 0.65s ease-in forwards;
+}
