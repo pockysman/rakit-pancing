@@ -15,6 +15,7 @@ import {
   saveProgress,
 } from "@/lib/storage";
 import { playClick } from "@/lib/sound";
+import { WelcomeHomeView } from "@/components/game/WelcomeHomeView";
 import { RigMapView } from "@/components/game/RigMapView";
 import { GlossaryView } from "@/components/game/GlossaryView";
 import { SpotChallengeView } from "@/components/game/SpotChallengeView";
@@ -23,10 +24,10 @@ import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorksh
 import { DojoSimpulView } from "@/components/cooking-mama/DojoSimpulView";
 import type { GameProgress, KnotId } from "@/types/game";
 
-type Screen = "map" | "workbench" | "water" | "dojo" | "glossary" | "challenge";
+type Screen = "home" | "map" | "workbench" | "water" | "dojo" | "glossary" | "challenge";
 
 export function RakitPancingApp() {
-  const [screen, setScreen] = useState<Screen>("map");
+  const [screen, setScreen] = useState<Screen>("home");
   const [activeRigId, setActiveRigId] = useState<string>(RIGS[0].id);
   const [workbenchKey, setWorkbenchKey] = useState(0);
   const [lastEarnedStars, setLastEarnedStars] = useState<1 | 2 | 3>(2);
@@ -118,29 +119,29 @@ export function RakitPancingApp() {
     const fresh = resetProgress();
     setProgress({ ...fresh, theme: isDark ? "dark" : "light" });
     setConfirmResetOpen(false);
-    setScreen("map");
+    setScreen("home");
   }
 
   const navItems: { id: Screen; label: string }[] = [
-    { id: "map", label: "Peta Rangkaian" },
-    { id: "workbench", label: "Rakit & Ikat" },
+    { id: "home", label: "Beranda" },
+    { id: "map", label: "8 Rangkaian" },
     { id: "dojo", label: "Dojo Simpul" },
     { id: "challenge", label: "Tantangan Spot" },
     { id: "glossary", label: "Glosarium" },
   ];
 
   return (
-    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-4 sm:py-6 space-y-5">
-      {/* Global Header */}
-      <header className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 space-y-3 card-shadow">
-        <div className="flex flex-wrap items-center justify-between gap-3">
+    <div className="max-w-6xl mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4">
+      {/* Clean Cozy Game HUD Header */}
+      <header className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-3xl p-3 sm:p-4 space-y-2.5 card-shadow">
+        <div className="flex flex-wrap items-center justify-between gap-2.5">
           <button
             type="button"
-            onClick={() => setScreen("map")}
-            className="flex items-center gap-3 min-w-0 text-left cursor-pointer"
+            onClick={() => setScreen("home")}
+            className="flex items-center gap-2.5 min-w-0 text-left cursor-pointer"
           >
             <div
-              className="w-10 h-10 rounded-xl bg-[var(--primary)] text-[var(--primary-fg)] flex items-center justify-center shrink-0"
+              className="w-10 h-10 rounded-2xl bg-[#0284c7] border-b-4 border-[#075985] text-white flex items-center justify-center shrink-0"
               aria-hidden="true"
             >
               <svg
@@ -148,42 +149,40 @@ export function RakitPancingApp() {
                 className="w-6 h-6"
                 fill="none"
                 stroke="currentColor"
-                strokeWidth="2.4"
+                strokeWidth="2.6"
                 strokeLinecap="round"
                 strokeLinejoin="round"
               >
                 <path d="M21 5v14a5.5 5.5 0 0 1-11 0v-2.5" />
                 <path d="M10 16.5l3 2" />
                 <circle cx="21" cy="5" r="2" fill="currentColor" stroke="none" />
-                <path d="M6 26c4-2 8 2 12 0s6-1.5 8 0" strokeWidth="1.8" opacity="0.85" />
               </svg>
             </div>
             <div className="min-w-0">
-              <h1 className="text-base sm:text-lg font-extrabold leading-tight">
+              <h1 className="text-base sm:text-lg font-black leading-tight">
                 Rakit Pancing
               </h1>
-              <p className="text-xs text-[var(--fg-muted)] truncate">
-                Ikat &amp; rakit rangkaian memancing dengan gerakan tangan ala Cooking Mama
+              <p className="text-xs text-[var(--fg-muted)] font-semibold hidden sm:block">
+                Tutorial Merakit &amp; Mengikat Pancing Mudah
               </p>
             </div>
           </button>
 
-          <div className="flex items-center gap-2 text-xs">
+          <div className="flex items-center gap-1.5 text-xs">
             <div
-              className="px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] font-bold inline-flex items-center gap-1.5 tabular-nums"
+              className="px-3 py-1.5 rounded-2xl bg-[#fef3c7] border-2 border-[#f59e0b] text-[#92400e] font-black inline-flex items-center gap-1 tabular-nums"
               title="Total bintang diperoleh"
             >
-              <Star className="w-3.5 h-3.5 text-[var(--warning)]" fill="currentColor" />
+              <Star className="w-3.5 h-3.5 text-[#f59e0b]" fill="currentColor" />
               <span>
-                {totalStars.earned} / {totalStars.max}
+                {totalStars.earned}/{totalStars.max}
               </span>
             </div>
             <button
               type="button"
               onClick={handleToggleMute}
               aria-label={progress.soundMuted ? "Aktifkan suara" : "Bisukan suara"}
-              title={progress.soundMuted ? "Aktifkan suara" : "Bisukan suara"}
-              className="p-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition"
+              className="btn-game p-2 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] cursor-pointer"
             >
               {progress.soundMuted ? (
                 <VolumeX className="w-4 h-4 text-[var(--fg-muted)]" />
@@ -195,8 +194,7 @@ export function RakitPancingApp() {
               type="button"
               onClick={handleToggleTheme}
               aria-label={isDark ? "Ganti ke mode terang" : "Ganti ke mode gelap"}
-              title={isDark ? "Mode terang" : "Mode gelap"}
-              className="p-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] cursor-pointer transition"
+              className="btn-game p-2 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] cursor-pointer"
             >
               {isDark ? <Sun className="w-4 h-4" /> : <Moon className="w-4 h-4" />}
             </button>
@@ -204,21 +202,21 @@ export function RakitPancingApp() {
               type="button"
               onClick={() => setConfirmResetOpen(true)}
               aria-label="Reset semua progres"
-              title="Reset semua progres"
-              className="p-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--error)] cursor-pointer transition"
+              className="btn-game p-2 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] cursor-pointer"
             >
               <RotateCcw className="w-4 h-4 text-[var(--fg-muted)]" />
             </button>
           </div>
         </div>
 
-        {/* Navigation Strip */}
         <nav
           aria-label="Navigasi utama"
           className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pt-2 border-t border-[var(--border)]"
         >
           {navItems.map((item) => {
-            const active = screen === item.id || (screen === "water" && item.id === "workbench");
+            const active =
+              screen === item.id ||
+              ((screen === "workbench" || screen === "water") && item.id === "map");
             return (
               <button
                 key={item.id}
@@ -227,9 +225,9 @@ export function RakitPancingApp() {
                   playClick(progress.soundMuted);
                   setScreen(item.id);
                 }}
-                className={`whitespace-nowrap px-3.5 py-2 rounded-xl text-xs font-semibold transition cursor-pointer shrink-0 ${
+                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer shrink-0 ${
                   active
-                    ? "bg-[var(--primary)] text-[var(--primary-fg)]"
+                    ? "bg-[#0284c7] text-white shadow-sm"
                     : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
                 }`}
               >
@@ -240,8 +238,20 @@ export function RakitPancingApp() {
         </nav>
       </header>
 
-      {/* Main View */}
+      {/* Main Content */}
       <main>
+        {screen === "home" && (
+          <WelcomeHomeView
+            progress={progress}
+            totalStars={totalStars}
+            onStartRig={openRig}
+            onOpenMap={() => setScreen("map")}
+            onOpenDojo={() => setScreen("dojo")}
+            onOpenChallenge={() => setScreen("challenge")}
+            onOpenGlossary={() => setScreen("glossary")}
+          />
+        )}
+
         {screen === "map" && (
           <RigMapView
             rigs={RIGS}
@@ -275,7 +285,7 @@ export function RakitPancingApp() {
             dojoProgress={progress.dojoKnots}
             muted={progress.soundMuted}
             onCompleteKnot={handleDojoComplete}
-            onBackToMap={() => setScreen("map")}
+            onBackToMap={() => setScreen("home")}
           />
         )}
 
@@ -301,20 +311,19 @@ export function RakitPancingApp() {
             muted={progress.soundMuted}
             onSolve={handleSolveChallenge}
             onStartRig={openRig}
-            onBackToMap={() => setScreen("map")}
+            onBackToMap={() => setScreen("home")}
           />
         )}
 
         {screen === "glossary" && (
-          <GlossaryView onBackToMap={() => setScreen("map")} />
+          <GlossaryView onBackToMap={() => setScreen("home")} />
         )}
       </main>
 
-      <footer className="text-center text-xs text-[var(--fg-muted)] pt-2 pb-4">
-        Rakit Pancing · Praktik mengikat simpul &amp; merakit 8 rangkaian pancing · Progres tersimpan otomatis di browser Anda.
+      <footer className="text-center text-xs text-[var(--fg-muted)] pt-1 pb-4 font-medium">
+        Rakit Pancing · Belajar merakit &amp; mengikat rangkaian memancing dengan mudah · Progres tersimpan otomatis.
       </footer>
 
-      {/* Reset Progress Confirmation Modal */}
       {confirmResetOpen && (
         <div
           className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/55 backdrop-blur-[2px]"
@@ -323,25 +332,25 @@ export function RakitPancingApp() {
           onClick={() => setConfirmResetOpen(false)}
         >
           <div
-            className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl"
+            className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold">Reset Semua Progres?</h3>
+            <h3 className="text-base font-black">Reset Semua Progres?</h3>
             <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-              Semua medali, bintang, lencana kategori, progres Dojo Simpul, dan tantangan spot yang sudah selesai di browser ini akan dihapus.
+              Semua medali, bintang, lencana kategori, progres Dojo Simpul, dan tantangan spot di browser ini akan dihapus.
             </p>
             <div className="flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmResetOpen(false)}
-                className="px-3.5 py-2 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-semibold cursor-pointer"
+                className="btn-game px-3.5 py-2 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
               >
                 Batal
               </button>
               <button
                 type="button"
                 onClick={handleResetAll}
-                className="px-3.5 py-2 rounded-xl bg-[var(--error)] text-white text-xs font-bold cursor-pointer"
+                className="btn-game px-3.5 py-2 rounded-xl bg-[#ef4444] border-[#991b1b] text-white text-xs font-black cursor-pointer"
               >
                 Ya, Reset
               </button>

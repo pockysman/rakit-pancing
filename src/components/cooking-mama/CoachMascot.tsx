@@ -8,69 +8,49 @@ interface CoachMascotProps {
   tip?: string;
 }
 
+const MOOD_BADGE: Record<CoachMood, { emoji: string; ring: string }> = {
+  ready: { emoji: "👋", ring: "border-[#0284c7]" },
+  encourage: { emoji: "💪", ring: "border-[#f59e0b]" },
+  happy: { emoji: "👍", ring: "border-[#16a34a]" },
+  celebrate: { emoji: "🎉", ring: "border-[#eab308]" },
+};
+
 export function CoachMascot({ mood, message, tip }: CoachMascotProps) {
-  const accent =
-    mood === "celebrate"
-      ? "border-[var(--warning)] bg-[var(--warning-bg)]"
-      : mood === "happy"
-        ? "border-[var(--success)] bg-[var(--success-bg)]"
-        : mood === "encourage"
-          ? "border-[var(--primary)] bg-[var(--surface-muted)]"
-          : "border-[var(--border)] bg-[var(--surface-muted)]";
+  const badge = MOOD_BADGE[mood];
 
   return (
     <div className="flex items-start gap-3">
-      {/* Expressive Angler Coach Avatar */}
-      <div
-        className={`w-14 h-14 sm:w-16 sm:h-16 rounded-2xl border-2 flex items-center justify-center shrink-0 overflow-hidden transition-transform ${
-          mood === "celebrate" ? "scale-105" : ""
-        } ${accent}`}
-        aria-hidden="true"
-      >
-        <svg viewBox="0 0 64 64" className="w-12 h-12 sm:w-14 sm:h-14">
-          {/* Shirt / Vest */}
-          <path d="M12 62 C14 47 22 44 32 44 C42 44 50 47 52 62 Z" fill="#0f766e" />
-          <path d="M24 46 L32 54 L40 46" fill="#fef3c7" />
-          {/* Head */}
-          <circle cx="32" cy="31" r="14" fill="#fde2b8" stroke="#92400e" strokeWidth="1.4" />
-          {/* Bucket hat */}
-          <path d="M14 23 C18 10 46 10 50 23 Z" fill="#d97706" stroke="#78350f" strokeWidth="1.4" />
-          <ellipse cx="32" cy="23" rx="22" ry="5" fill="#f59e0b" stroke="#78350f" strokeWidth="1.4" />
-          {/* Hat band */}
-          <path d="M18 20 Q32 23 46 20" stroke="#0284c7" strokeWidth="2.5" fill="none" />
-          {/* Eyes by mood */}
-          {mood === "celebrate" || mood === "happy" ? (
-            <>
-              <path d="M24 30 Q27 26 30 30" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-              <path d="M34 30 Q37 26 40 30" stroke="#1e293b" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-            </>
-          ) : (
-            <>
-              <circle cx="27" cy="30" r="2.2" fill="#1e293b" />
-              <circle cx="37" cy="30" r="2.2" fill="#1e293b" />
-            </>
-          )}
-          {/* Rosy cheeks */}
-          <circle cx="23" cy="34" r="2.4" fill="#fb7185" opacity="0.45" />
-          <circle cx="41" cy="34" r="2.4" fill="#fb7185" opacity="0.45" />
-          {/* Mouth */}
-          {mood === "celebrate" ? (
-            <path d="M25 36 Q32 43 39 36 Z" fill="#e11d48" />
-          ) : mood === "encourage" ? (
-            <path d="M27 37 Q32 39 37 37" stroke="#78350f" strokeWidth="2" strokeLinecap="round" fill="none" />
-          ) : (
-            <path d="M26 35 Q32 41 38 35" stroke="#78350f" strokeWidth="2.2" strokeLinecap="round" fill="none" />
-          )}
-        </svg>
+      {/* HD Illustrated Coach Avatar */}
+      <div className="relative shrink-0">
+        <div
+          className={`w-16 h-16 sm:w-18 sm:h-18 rounded-2xl border-3 overflow-hidden bg-[#fffaf0] card-shadow transition-transform ${
+            mood === "celebrate" ? "scale-105" : ""
+          } ${badge.ring}`}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/assets/coach-bang-mancing.jpg"
+            alt="Bang Mancing — Coach Memancing"
+            className="w-full h-full object-cover"
+          />
+        </div>
+        <span
+          className="absolute -bottom-1.5 -right-1.5 w-7 h-7 rounded-full bg-[var(--surface)] border-2 border-[var(--border)] flex items-center justify-center text-sm shadow-sm"
+          aria-hidden="true"
+        >
+          {badge.emoji}
+        </span>
       </div>
 
-      {/* Speech Bubble */}
-      <div className="flex-1 min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 card-shadow space-y-0.5">
+      {/* Cozy Speech Bubble */}
+      <div className="flex-1 min-w-0 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] px-4 py-3 card-shadow space-y-1">
         <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs font-extrabold uppercase tracking-wide text-[var(--primary)]">
+          <span className="text-xs px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] font-extrabold uppercase tracking-wide">
             Bang Mancing
           </span>
-          <span className="text-xs font-bold text-[var(--fg)]">{message}</span>
+          <span className="text-sm font-extrabold text-[var(--fg)] leading-snug">
+            {message}
+          </span>
         </div>
         {tip && <p className="text-xs text-[var(--fg-muted)] leading-relaxed">{tip}</p>}
       </div>

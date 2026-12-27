@@ -63,7 +63,6 @@ export function CookingMamaWorkshop({
 
   const currentStep = steps[stepIdx];
 
-  // Countdown timer when Mode Timer is active
   useEffect(() => {
     if (!timerMode || finished || stamp || !currentStep) return;
     const id = setInterval(() => {
@@ -99,7 +98,11 @@ export function CookingMamaWorkshop({
     assisted?: boolean;
   }) {
     if (!currentStep || stamp || finished) return;
-    const graded = gradeStep(outcome.mistakes, timedOut || Boolean(outcome.assisted), outcome.zone);
+    const graded = gradeStep(
+      outcome.mistakes,
+      timedOut || Boolean(outcome.assisted),
+      outcome.zone
+    );
     const nextResults: StepResult[] = [
       ...results,
       {
@@ -116,10 +119,10 @@ export function CookingMamaWorkshop({
     setCoachMood(graded.mood);
     setCoachMessage(
       graded.label === "SEMPURNA!"
-        ? "Luar biasa! Gerakanmu rapi sekali!"
+        ? "Luar biasa! Rapi sekali!"
         : graded.label === "BAGUS!"
           ? "Mantap, hampir sempurna!"
-          : "Oke lanjut ke babak berikutnya!"
+          : "Oke, lanjut babak berikutnya!"
     );
     setStamp({ label: graded.label, score: graded.score });
 
@@ -129,7 +132,7 @@ export function CookingMamaWorkshop({
         const final = calculateMedal(nextResults.map((r) => r.score));
         playMedalFanfare(muted, final.medal);
         setCoachMood("celebrate");
-        setCoachMessage(`Hebat! Kamu meraih ${final.title}!`);
+        setCoachMessage(`Hebat! Kamu meraih ${final.title}`);
         setFinished(true);
         onSessionComplete({
           stars: final.stars,
@@ -146,31 +149,32 @@ export function CookingMamaWorkshop({
         setCoachMood("ready");
         setCoachMessage(steps[nextIdx].coachCue);
       }
-    }, 820);
+    }, 780);
   }
 
   const finalSummary = calculateMedal(results.map((r) => r.score));
-  const medalColors = {
-    gold: { ring: "#eab308", fill: "#fde047", text: "#854d0e" },
-    silver: { ring: "#94a3b8", fill: "#e2e8f0", text: "#334155" },
-    bronze: { ring: "#c2410c", fill: "#fdba74", text: "#7c2d12" },
-  }[finalSummary.medal];
+  const medalFilter =
+    finalSummary.medal === "gold"
+      ? ""
+      : finalSummary.medal === "silver"
+        ? "grayscale contrast-110 brightness-105"
+        : "hue-rotate-[-22deg] saturate-125 brightness-90";
 
   return (
     <div className="space-y-4">
-      {/* Top Bar */}
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 card-shadow">
+      {/* Workshop Top Bar */}
+      <div className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 card-shadow">
         <div className="flex items-center gap-2.5 min-w-0">
           <button
             type="button"
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition shrink-0"
+            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer shrink-0"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
             Kembali
           </button>
           <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-bold truncate">{title}</h2>
+            <h2 className="text-sm sm:text-base font-extrabold truncate">{title}</h2>
             <p className="text-xs text-[var(--fg-muted)] truncate">{subtitle}</p>
           </div>
         </div>
@@ -185,10 +189,10 @@ export function CookingMamaWorkshop({
                 setTimedOut(false);
               }
             }}
-            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-semibold cursor-pointer transition ${
+            className={`btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
               timerMode
-                ? "bg-[var(--warning-bg)] border-[var(--warning)] text-[var(--fg)]"
-                : "bg-[var(--surface-muted)] border-[var(--border)] text-[var(--fg-muted)]"
+                ? "bg-[#fef3c7] border-[#d97706] text-[#92400e]"
+                : "bg-[var(--surface-muted)] border-[var(--border-strong)] text-[var(--fg-muted)]"
             }`}
           >
             <Timer className="w-3.5 h-3.5" />
@@ -197,7 +201,7 @@ export function CookingMamaWorkshop({
           <button
             type="button"
             onClick={() => setKnotOpen(true)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition"
+            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
           >
             <Info className="w-3.5 h-3.5" />
             Info Simpul
@@ -205,7 +209,7 @@ export function CookingMamaWorkshop({
           <button
             type="button"
             onClick={resetAll}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition"
+            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             Ulangi
@@ -213,7 +217,7 @@ export function CookingMamaWorkshop({
         </div>
       </div>
 
-      {/* Step Progress Strip */}
+      {/* Clear Visual Step Roadmap */}
       <div className="grid grid-cols-5 gap-2">
         {steps.map((s, idx) => {
           const done = results[idx];
@@ -221,18 +225,18 @@ export function CookingMamaWorkshop({
           return (
             <div
               key={s.id}
-              className={`rounded-xl border px-2 py-2 text-center transition ${
+              className={`rounded-2xl border-2 px-2 py-2 text-center transition ${
                 done
-                  ? "bg-[var(--success-bg)] border-[var(--success)]"
+                  ? "bg-[var(--success-bg)] border-[var(--success)] text-[var(--success)]"
                   : active
-                    ? "bg-[var(--surface)] border-[var(--primary)] ring-1 ring-[var(--primary)]"
+                    ? "bg-[var(--primary)] border-[#075985] text-white shadow-md scale-[1.02]"
                     : "bg-[var(--surface)] border-[var(--border)] opacity-60"
               }`}
             >
-              <p className="text-xs font-extrabold tabular-nums">
-                {done ? "✓" : idx + 1}
+              <p className="text-xs font-black tabular-nums">
+                {done ? "✓ Selesai" : `Langkah ${idx + 1}`}
               </p>
-              <p className="text-xs font-semibold truncate hidden sm:block">
+              <p className="text-xs font-bold truncate hidden sm:block mt-0.5">
                 {s.title}
               </p>
             </div>
@@ -240,19 +244,19 @@ export function CookingMamaWorkshop({
         })}
       </div>
 
-      {/* Timer Bar (Optional Cooking Mama Challenge) */}
+      {/* Timer Bar */}
       {timerMode && !finished && currentStep && (
         <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs font-semibold">
-            <span className="text-[var(--fg-muted)]">Waktu Babak {stepIdx + 1}</span>
-            <span className={`tabular-nums ${timeLeft <= 5 ? "text-[var(--error)] font-bold" : ""}`}>
+          <div className="flex items-center justify-between text-xs font-bold">
+            <span className="text-[var(--fg-muted)]">Waktu Langkah {stepIdx + 1}</span>
+            <span className={`tabular-nums ${timeLeft <= 5 ? "text-[var(--error)]" : ""}`}>
               {timeLeft} detik
             </span>
           </div>
-          <div className="h-2.5 rounded-full bg-[var(--surface-muted)] overflow-hidden border border-[var(--border)]">
+          <div className="h-3 rounded-full bg-[var(--surface-muted)] overflow-hidden border-2 border-[var(--border)]">
             <div
               className={`h-full transition-all duration-700 ${
-                timeLeft <= 5 ? "bg-[var(--error)]" : "bg-[var(--primary)]"
+                timeLeft <= 5 ? "bg-[var(--error)]" : "bg-[#f59e0b]"
               }`}
               style={{
                 width: `${Math.max(0, Math.min(100, (timeLeft / currentStep.timerSeconds) * 100))}%`,
@@ -262,14 +266,10 @@ export function CookingMamaWorkshop({
         </div>
       )}
 
-      {/* Active Crafting View vs Medal Card */}
+      {/* Active Stage vs HD Medal Summary */}
       {!finished && currentStep ? (
         <div className="relative space-y-3">
-          <CoachMascot
-            mood={coachMood}
-            message={coachMessage}
-            tip={currentStep.tip}
-          />
+          <CoachMascot mood={coachMood} message={coachMessage} tip={currentStep.tip} />
           <GestureStage
             key={`${currentStep.id}-${stepKey}`}
             step={currentStep}
@@ -282,46 +282,41 @@ export function CookingMamaWorkshop({
             }}
           />
 
-          {/* SEMPURNA! Stamp Overlay */}
           {stamp && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="animate-stamp-pop px-7 py-4 rounded-2xl border-4 border-white shadow-2xl bg-[var(--primary)] text-white text-center">
-                <p className="text-2xl sm:text-3xl font-extrabold tracking-wide">
+              <div className="animate-stamp-pop px-8 py-4 rounded-3xl border-4 border-white shadow-2xl bg-[#f59e0b] text-white text-center">
+                <p className="text-3xl font-black tracking-wide drop-shadow">
                   {stamp.label}
                 </p>
-                <p className="text-xs font-bold opacity-90">+{stamp.score} poin</p>
+                <p className="text-xs font-extrabold opacity-95">+{stamp.score} poin</p>
               </div>
             </div>
           )}
         </div>
       ) : (
-        /* Medal Summary Card */
-        <div className="bg-[var(--surface)] border-2 border-[var(--warning)] rounded-2xl p-5 sm:p-6 space-y-5 card-shadow">
-          <div className="flex flex-col sm:flex-row items-center gap-5">
-            <div className="w-28 h-28 shrink-0 animate-stamp-pop">
-              <svg viewBox="0 0 100 100" className="w-full h-full" aria-hidden="true">
-                <path d="M36 8 L46 42 L26 42 L18 8 Z" fill="#0284c7" />
-                <path d="M64 8 L54 42 L74 42 L82 8 Z" fill="#0369a1" />
-                <circle cx="50" cy="60" r="30" fill={medalColors.fill} stroke={medalColors.ring} strokeWidth="6" />
-                <circle cx="50" cy="60" r="22" fill="none" stroke={medalColors.text} strokeWidth="2" strokeDasharray="4 3" />
-                <text x="50" y="67" textAnchor="middle" fill={medalColors.text} fontSize="22" fontWeight="900">
-                  ★
-                </text>
-              </svg>
+        <div className="bg-[var(--surface)] border-4 border-[#eab308] rounded-3xl p-5 sm:p-7 space-y-5 card-shadow">
+          <div className="flex flex-col sm:flex-row items-center gap-6">
+            <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-3xl border-4 border-[#fef3c7] bg-[#fffaf0] overflow-hidden shrink-0 animate-stamp-pop shadow-lg">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src="/assets/medal-gold.jpg"
+                alt={finalSummary.title}
+                className={`w-full h-full object-cover ${medalFilter}`}
+              />
             </div>
             <div className="text-center sm:text-left space-y-2 flex-1">
-              <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[var(--warning-bg)] font-bold">
-                <Award className="w-3.5 h-3.5 text-[var(--warning)]" />
+              <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#fef3c7] text-[#92400e] font-extrabold">
+                <Award className="w-3.5 h-3.5" />
                 Skor Rata-rata: {finalSummary.averageScore} / 100
               </span>
-              <h3 className="text-2xl font-extrabold">{finalSummary.title}</h3>
-              <div className="inline-flex items-center gap-1 text-[var(--warning)]">
+              <h3 className="text-2xl sm:text-3xl font-black">{finalSummary.title}</h3>
+              <div className="inline-flex items-center gap-1 text-[#f59e0b]">
                 {[1, 2, 3].map((n) => (
                   <Star
                     key={n}
-                    className="w-5 h-5"
+                    className="w-6 h-6"
                     fill={n <= finalSummary.stars ? "currentColor" : "none"}
-                    opacity={n <= finalSummary.stars ? 1 : 0.35}
+                    opacity={n <= finalSummary.stars ? 1 : 0.3}
                   />
                 ))}
               </div>
@@ -335,12 +330,12 @@ export function CookingMamaWorkshop({
             {results.map((r, i) => (
               <div
                 key={r.stepId}
-                className="rounded-xl border border-[var(--border)] bg-[var(--bg)] p-2.5 text-xs space-y-0.5"
+                className="rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] p-3 text-xs space-y-0.5"
               >
-                <p className="font-semibold text-[var(--fg-muted)] truncate">
+                <p className="font-bold text-[var(--fg-muted)] truncate">
                   {i + 1}. {r.title}
                 </p>
-                <p className="font-extrabold flex items-center gap-1 text-[var(--success)]">
+                <p className="font-black flex items-center gap-1 text-[var(--success)]">
                   <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
                   {r.label}
                 </p>
@@ -348,11 +343,11 @@ export function CookingMamaWorkshop({
             ))}
           </div>
 
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t border-[var(--border)]">
+          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t-2 border-[var(--border)]">
             <button
               type="button"
               onClick={resetAll}
-              className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] text-xs font-semibold cursor-pointer hover:border-[var(--primary)] transition"
+              className="btn-game inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
             >
               <RotateCcw className="w-4 h-4" />
               Ulangi Demi Emas
@@ -360,7 +355,7 @@ export function CookingMamaWorkshop({
             <button
               type="button"
               onClick={onPrimaryCta}
-              className="inline-flex items-center gap-1.5 px-5 py-2.5 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-fg)] text-xs font-bold cursor-pointer transition"
+              className="btn-game inline-flex items-center gap-1.5 px-6 py-3 rounded-2xl bg-[#16a34a] hover:bg-[#15803d] border-[#14532d] text-white text-sm font-black cursor-pointer"
             >
               {primaryCtaLabel}
               <ArrowRight className="w-4 h-4" />
