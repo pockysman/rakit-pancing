@@ -5,7 +5,16 @@ import { Scissors } from "lucide-react";
 import { checkSnipCut } from "@/lib/gesture-engine";
 import { playPlaceOk, playSnipCut } from "@/lib/sound";
 import type { CraftStep, Point2D } from "@/types/game";
-import { GhostHandCue, SNIP_TARGET, VIEW_H, VIEW_W, toSvgPoint } from "./shared";
+import {
+  AnchorHardwareArt,
+  CalloutPill,
+  GhostHandCue,
+  SNIP_TARGET,
+  VIEW_H,
+  VIEW_W,
+  getAnchorLabel,
+  toSvgPoint,
+} from "./shared";
 
 interface SnipStageProps {
   step: CraftStep;
@@ -25,8 +34,11 @@ export function SnipStage({
   const lastRef = useRef<Point2D | null>(null);
 
   const [dragging, setDragging] = useState(false);
-  const [scissorPos, setScissorPos] = useState<Point2D>({ x: 242, y: 170 });
+  const [scissorPos, setScissorPos] = useState<Point2D>({ x: 298, y: 170 });
   const [snipped, setSnipped] = useState(false);
+
+  const ctx = step.visualContext ?? "hook-eye";
+  const anchorLabel = getAnchorLabel(ctx);
 
   function triggerCut() {
     if (doneRef.current || disabled) return;
@@ -64,7 +76,7 @@ export function SnipStage({
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 select-none">
       <div className="relative rounded-2xl border-4 border-[#d6b384] bg-[#fff5e4] overflow-hidden card-shadow select-none">
         <svg
           ref={svgRef}
@@ -88,31 +100,55 @@ export function SnipStage({
           />
 
           <g transform="translate(14, 14)">
-            <rect x="0" y="0" width="218" height="30" rx="15" fill="#fffaf0" fillOpacity="0.94" stroke="#ef4444" strokeWidth="2.5" />
+            <rect
+              x="0"
+              y="0"
+              width="218"
+              height="30"
+              rx="15"
+              fill="#fffaf0"
+              fillOpacity="0.95"
+              stroke="#ef4444"
+              strokeWidth="2.5"
+            />
             <text x="14" y="20" fill="#b91c1c" fontSize="12" fontWeight="800">
               Geser Gunting / Ketuk Garis
             </text>
           </g>
 
-          {/* Shaded main line & tightened knot */}
-          <line x1="68" y1="170" x2="290" y2="170" stroke="#0284c7" strokeWidth="8" strokeLinecap="round" />
-          <rect x="268" y="148" width="52" height="44" rx="16" fill="#f59e0b" stroke="#78350f" strokeWidth="3.5" />
-          <path d="M282 152 V188 M294 152 V188 M306 152 V188" stroke="#78350f" strokeWidth="3" opacity="0.6" />
+          {/* Real hardware anchored on the left */}
+          <AnchorHardwareArt context={ctx} anchorX={100} anchorY={170} />
 
-          {/* Tag end */}
+          {/* Main line running up from top of knot to show finished anchor */}
+          <line x1="118" y1="170" x2="174" y2="170" stroke="#0284c7" strokeWidth="8" strokeLinecap="round" />
+
+          {/* Tightened finished knot */}
+          <rect x="172" y="146" width="76" height="48" rx="18" fill="#0284c7" stroke="#0c4a6e" strokeWidth="4" />
+          <path d="M190 150 V190 M208 150 V190 M226 150 V190" stroke="#bae6fd" strokeWidth="3.5" strokeLinecap="round" opacity="0.85" />
+
+          {/* 2-3 mm safety gap bracket */}
+          <line x1="250" y1="170" x2="348" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
+          <path d="M254 202 V212 H346 V202" fill="none" stroke="#15803d" strokeWidth="3" strokeLinecap="round" />
+
+          {/* Waste tag end to be cut */}
           {!snipped ? (
-            <line x1="320" y1="170" x2="505" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
+            <line x1="350" y1="170" x2="528" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
           ) : (
-            <>
-              <line x1="320" y1="170" x2="348" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
-              <g className="animate-snip-fall">
-                <line x1="356" y1="170" x2="505" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
-              </g>
-            </>
+            <g className="animate-snip-fall">
+              <line x1="358" y1="170" x2="528" y2="170" stroke="#f59e0b" strokeWidth="8" strokeLinecap="round" />
+            </g>
           )}
 
           {/* Glowing vertical cut zone */}
-          <rect x={SNIP_TARGET.x - 18} y={SNIP_TARGET.minY} width="36" height={SNIP_TARGET.maxY - SNIP_TARGET.minY} rx="18" fill="#ef4444" opacity="0.16" />
+          <rect
+            x={SNIP_TARGET.x - 18}
+            y={SNIP_TARGET.minY}
+            width="36"
+            height={SNIP_TARGET.maxY - SNIP_TARGET.minY}
+            rx="18"
+            fill="#ef4444"
+            opacity="0.16"
+          />
           <line
             x1={SNIP_TARGET.x}
             y1={SNIP_TARGET.minY}
@@ -123,10 +159,12 @@ export function SnipStage({
             strokeDasharray="9 7"
           />
 
-          <rect x="284" y="66" width="132" height="28" rx="14" fill="#fee2e2" stroke="#dc2626" strokeWidth="2.5" />
-          <text x="350" y="85" textAnchor="middle" fill="#991b1b" fontSize="12" fontWeight="800">
-            Garis Potong ✂
-          </text>
+          {/* Clear Educational Callouts */}
+          <CalloutPill x={78} y={248} text={anchorLabel} bg="#1e293b" border="#cbd5e1" />
+          <CalloutPill x={210} y={120} text="Simpul Rapat (Aman)" bg="#0369a1" border="#bae6fd" />
+          <CalloutPill x={298} y={232} text="Sisakan 2–3 mm" bg="#15803d" border="#bbf7d0" />
+          <CalloutPill x={350} y={76} text="Garis Potong ✂" bg="#dc2626" border="#fecaca" />
+          <CalloutPill x={468} y={142} text="Sisa Ujung (Potong)" bg="#b45309" border="#fef3c7" />
 
           {/* Draggable scissor handle */}
           <g transform={`translate(${scissorPos.x}, ${scissorPos.y})`}>
@@ -138,9 +176,9 @@ export function SnipStage({
 
           {!snipped && <GhostHandCue x={SNIP_TARGET.x + 28} y={208} />}
 
-          <rect x="155" y="274" width="290" height="36" rx="18" fill="#fffaf0" fillOpacity="0.94" stroke="#cbd5e1" strokeWidth="2" />
-          <text x="300" y="297" textAnchor="middle" fill="#0f172a" fontSize="14" fontWeight="800">
-            {snipped ? "Krek! Rapi sekali!" : "Potong sisa senar tepat di garis merah!"}
+          <rect x="148" y="278" width="304" height="36" rx="18" fill="#fffaf0" fillOpacity="0.95" stroke="#cbd5e1" strokeWidth="2" />
+          <text x="300" y="301" textAnchor="middle" fill="#0f172a" fontSize="13.5" fontWeight="800">
+            {snipped ? "Krek! Rapi & aman (sisa 2–3 mm)!" : "Potong sisa senar tepat di garis merah!"}
           </text>
         </svg>
       </div>

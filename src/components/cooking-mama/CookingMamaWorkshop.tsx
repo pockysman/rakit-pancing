@@ -270,6 +270,26 @@ export function CookingMamaWorkshop({
       {!finished && currentStep ? (
         <div className="relative space-y-3">
           <CoachMascot mood={coachMood} message={coachMessage} tip={currentStep.tip} />
+
+          {/* Clear Color Legend Strip */}
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3.5 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] text-xs font-extrabold card-shadow">
+            <span className="text-[var(--fg-muted)] uppercase tracking-wide text-[11px]">
+              Kunci Warna:
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#0369a1] dark:text-[#7dd3fc]">
+              <span className="w-3 h-3 rounded-full bg-[#0284c7] ring-2 ring-[#bae6fd] shrink-0" />
+              Biru = Senar Utama (ke joran)
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[#b45309] dark:text-[#fcd34d]">
+              <span className="w-3 h-3 rounded-full bg-[#f59e0b] ring-2 ring-[#fef3c7] shrink-0" />
+              Oranye = Ujung Senar (yang diikat)
+            </span>
+            <span className="inline-flex items-center gap-1.5 text-[var(--fg)]">
+              <span className="w-3 h-3 rounded-full bg-[#64748b] ring-2 ring-[#cbd5e1] shrink-0" />
+              Logam = Mata Kail / Alat
+            </span>
+          </div>
+
           <GestureStage
             key={`${currentStep.id}-${stepKey}`}
             step={currentStep}
@@ -281,6 +301,47 @@ export function CookingMamaWorkshop({
               setCoachMessage(msg);
             }}
           />
+
+          {/* Always-Open Beginner Explanation Card ("Ini Apa & Buat Apa?") */}
+          {(currentStep.whatIsIt || currentStep.whyDoIt || currentStep.ifWrong) && (
+            <div className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5 card-shadow">
+              <p className="text-xs font-black uppercase tracking-wide text-[var(--primary)]">
+                Penjelasan Langkah {stepIdx + 1}: {currentStep.title}
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                {currentStep.whatIsIt && (
+                  <div className="rounded-xl bg-[#f0f9ff] dark:bg-[#0c2438] border border-[#bae6fd] dark:border-[#1d4ed8]/40 p-3 space-y-1">
+                    <p className="text-xs font-black text-[#0369a1] dark:text-[#7dd3fc]">
+                      🔍 Ini apa?
+                    </p>
+                    <p className="text-xs text-[var(--fg)] leading-relaxed">
+                      {currentStep.whatIsIt}
+                    </p>
+                  </div>
+                )}
+                {currentStep.whyDoIt && (
+                  <div className="rounded-xl bg-[#f0fdf4] dark:bg-[#0d2818] border border-[#bbf7d0] dark:border-[#16a34a]/40 p-3 space-y-1">
+                    <p className="text-xs font-black text-[#15803d] dark:text-[#86efac]">
+                      🎯 Ini buat apa?
+                    </p>
+                    <p className="text-xs text-[var(--fg)] leading-relaxed">
+                      {currentStep.whyDoIt}
+                    </p>
+                  </div>
+                )}
+                {currentStep.ifWrong && (
+                  <div className="rounded-xl bg-[#fff7ed] dark:bg-[#2c1a0a] border border-[#fed7aa] dark:border-[#ea580c]/40 p-3 space-y-1">
+                    <p className="text-xs font-black text-[#c2410c] dark:text-[#fdba74]">
+                      ⚠️ Kalau salah / dilewat?
+                    </p>
+                    <p className="text-xs text-[var(--fg)] leading-relaxed">
+                      {currentStep.ifWrong}
+                    </p>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
 
           {stamp && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">

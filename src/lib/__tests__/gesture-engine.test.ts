@@ -53,6 +53,11 @@ describe("craft steps data integrity", () => {
         "wet-cinch",
         "snip",
       ]);
+      for (const step of steps) {
+        expect(step.whatIsIt && step.whatIsIt.length > 10, `missing whatIsIt for ${step.id}`).toBe(true);
+        expect(step.whyDoIt && step.whyDoIt.length > 10, `missing whyDoIt for ${step.id}`).toBe(true);
+        expect(step.ifWrong && step.ifWrong.length > 10, `missing ifWrong for ${step.id}`).toBe(true);
+      }
     }
   });
 });

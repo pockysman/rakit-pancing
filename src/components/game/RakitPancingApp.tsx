@@ -2,35 +2,27 @@
 
 import { useEffect, useState } from "react";
 import { Moon, RotateCcw, Star, Sun, Volume2, VolumeX } from "lucide-react";
-import { RIGS, getRigById } from "@/data/rigs";
-import { RIG_CRAFT_STEPS } from "@/data/craft-steps";
-import { getEarnedBadges, getTotalStars } from "@/lib/rig-engine";
+import { KNOT_LIST, KNOTS } from "@/data/knots";
+import { DOJO_KNOT_STEPS } from "@/data/craft-steps";
 import {
   DEFAULT_PROGRESS,
   loadProgress,
-  recordChallengeSolved,
   recordDojoCompletion,
-  recordRigCraftCompletion,
   resetProgress,
   saveProgress,
 } from "@/lib/storage";
 import { playClick } from "@/lib/sound";
 import { WelcomeHomeView } from "@/components/game/WelcomeHomeView";
-import { RigMapView } from "@/components/game/RigMapView";
-import { GlossaryView } from "@/components/game/GlossaryView";
-import { SpotChallengeView } from "@/components/game/SpotChallengeView";
-import { WaterSimulation } from "@/components/water-sim/WaterSimulation";
 import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorkshop";
 import { DojoSimpulView } from "@/components/cooking-mama/DojoSimpulView";
 import type { GameProgress, KnotId } from "@/types/game";
 
-type Screen = "home" | "map" | "workbench" | "water" | "dojo" | "glossary" | "challenge";
+type Screen = "home" | "dojo" | "workshop";
 
 export function RakitPancingApp() {
   const [screen, setScreen] = useState<Screen>("home");
-  const [activeRigId, setActiveRigId] = useState<string>(RIGS[0].id);
-  const [workbenchKey, setWorkbenchKey] = useState(0);
-  const [lastEarnedStars, setLastEarnedStars] = useState<1 | 2 | 3>(2);
+  const [activeKnotId, setActiveKnotId] = useState<KnotId>(KNOT_LIST[0].id);
+  const [workshopKey, setWorkshopKey] = useState(0);
   const [progress, setProgress] = useState<GameProgress>(DEFAULT_PROGRESS);
   const [hydrated, setHydrated] = useState(false);
   const [isDark, setIsDark] = useState(false);
@@ -53,18 +45,27 @@ export function RakitPancingApp() {
     saveProgress(progress);
   }, [progress, hydrated]);
 
-  const activeRig = getRigById(activeRigId) ?? RIGS[0];
-  const activeSteps = RIG_CRAFT_STEPS[activeRig.id] ?? RIG_CRAFT_STEPS[RIGS[0].id];
-  const activeRigIndex = RIGS.findIndex((r) => r.id === activeRig.id);
-  const hasNextRig = activeRigIndex >= 0 && activeRigIndex < RIGS.length - 1;
-  const totalStars = getTotalStars(progress, RIGS);
-  const badges = getEarnedBadges(progress, RIGS);
+  const activeKnot = KNOTS[activeKnotId] ?? KNOT_LIST[0];
+  const activeSteps = DOJO_KNOT_STEPS[activeKnot.id];
+  const activeIndex = KNOT_LIST.findIndex((k) => k.id === activeKnot.id);
+  const nextKnot =
+    activeIndex >= 0 && activeIndex < KNOT_LIST.length - 1
+      ? KNOT_LIST[activeIndex + 1]
+      : null;
 
-  function openRig(rigId: string) {
+  const knotStars = {
+    earned: KNOT_LIST.reduce(
+      (sum, knot) => sum + (progress.dojoKnots[knot.id]?.bestStars ?? 0),
+      0
+    ),
+    max: KNOT_LIST.length * 3,
+  };
+
+  function openKnot(knotId: KnotId) {
     playClick(progress.soundMuted);
-    setActiveRigId(rigId);
-    setWorkbenchKey((k) => k + 1);
-    setScreen("workbench");
+    setActiveKnotId(knotId);
+    setWorkshopKey((k) => k + 1);
+    setScreen("workshop");
   }
 
   function handleToggleTheme() {
@@ -84,24 +85,6 @@ export function RakitPancingApp() {
     }));
   }
 
-  function handleRigCraftComplete(summary: {
-    stars: 1 | 2 | 3;
-    medal: "gold" | "silver" | "bronze";
-    averageScore: number;
-    mistakes: number;
-  }) {
-    setLastEarnedStars(summary.stars);
-    setProgress((prev) =>
-      recordRigCraftCompletion(
-        prev,
-        activeRig.id,
-        summary.stars,
-        summary.medal,
-        summary.mistakes
-      )
-    );
-  }
-
   function handleDojoComplete(
     knotId: KnotId,
     stars: 1 | 2 | 3,
@@ -109,10 +92,6 @@ export function RakitPancingApp() {
     score: number
   ) {
     setProgress((prev) => recordDojoCompletion(prev, knotId, stars, medal, score));
-  }
-
-  function handleSolveChallenge(challengeId: string) {
-    setProgress((prev) => recordChallengeSolved(prev, challengeId));
   }
 
   function handleResetAll() {
@@ -124,10 +103,7 @@ export function RakitPancingApp() {
 
   const navItems: { id: Screen; label: string }[] = [
     { id: "home", label: "Beranda" },
-    { id: "map", label: "8 Rangkaian" },
-    { id: "dojo", label: "Dojo Simpul" },
-    { id: "challenge", label: "Tantangan Spot" },
-    { id: "glossary", label: "Glosarium" },
+    { id: "dojo", label: "Pilih Simpul" },
   ];
 
   return (
@@ -163,7 +139,7 @@ export function RakitPancingApp() {
                 Rakit Pancing
               </h1>
               <p className="text-xs text-[var(--fg-muted)] font-semibold hidden sm:block">
-                Tutorial Merakit &amp; Mengikat Pancing Mudah
+                Sekolah Simpul Memancing — Belajar Ikat Dari Nol
               </p>
             </div>
           </button>
@@ -171,11 +147,11 @@ export function RakitPancingApp() {
           <div className="flex items-center gap-1.5 text-xs">
             <div
               className="px-3 py-1.5 rounded-2xl bg-[#fef3c7] border-2 border-[#f59e0b] text-[#92400e] font-black inline-flex items-center gap-1 tabular-nums"
-              title="Total bintang diperoleh"
+              title="Total bintang simpul diperoleh"
             >
               <Star className="w-3.5 h-3.5 text-[#f59e0b]" fill="currentColor" />
               <span>
-                {totalStars.earned}/{totalStars.max}
+                {knotStars.earned}/{knotStars.max}
               </span>
             </div>
             <button
@@ -215,8 +191,7 @@ export function RakitPancingApp() {
         >
           {navItems.map((item) => {
             const active =
-              screen === item.id ||
-              ((screen === "workbench" || screen === "water") && item.id === "map");
+              screen === item.id || (screen === "workshop" && item.id === "dojo");
             return (
               <button
                 key={item.id}
@@ -225,7 +200,7 @@ export function RakitPancingApp() {
                   playClick(progress.soundMuted);
                   setScreen(item.id);
                 }}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer shrink-0 ${
+                className={`whitespace-nowrap px-4 py-1.5 rounded-full text-xs font-extrabold transition cursor-pointer shrink-0 ${
                   active
                     ? "bg-[#0284c7] text-white shadow-sm"
                     : "text-[var(--fg-muted)] hover:bg-[var(--surface-muted)] hover:text-[var(--fg)]"
@@ -238,90 +213,54 @@ export function RakitPancingApp() {
         </nav>
       </header>
 
-      {/* Main Content */}
+      {/* Main Content — Focused 100% on Simpul */}
       <main>
         {screen === "home" && (
           <WelcomeHomeView
             progress={progress}
-            totalStars={totalStars}
-            onStartRig={openRig}
-            onOpenMap={() => setScreen("map")}
+            knotStars={knotStars}
+            onStartKnot={openKnot}
             onOpenDojo={() => setScreen("dojo")}
-            onOpenChallenge={() => setScreen("challenge")}
-            onOpenGlossary={() => setScreen("glossary")}
-          />
-        )}
-
-        {screen === "map" && (
-          <RigMapView
-            rigs={RIGS}
-            progress={progress}
-            badges={badges}
-            onSelectRig={openRig}
-            onOpenDojo={() => setScreen("dojo")}
-            onOpenChallenge={() => setScreen("challenge")}
-            onOpenGlossary={() => setScreen("glossary")}
-          />
-        )}
-
-        {screen === "workbench" && (
-          <CookingMamaWorkshop
-            key={`${activeRig.id}-${workbenchKey}`}
-            title={`Rakit & Ikat: ${activeRig.name}`}
-            subtitle={`${activeRig.categoryLabel} · Target: ${activeRig.targetFish.join(", ")}`}
-            steps={activeSteps}
-            knotIds={activeRig.knotIds}
-            lessonSummary={activeRig.lessonSummary}
-            muted={progress.soundMuted}
-            primaryCtaLabel="Uji Lempar ke Air"
-            onBack={() => setScreen("map")}
-            onSessionComplete={handleRigCraftComplete}
-            onPrimaryCta={() => setScreen("water")}
           />
         )}
 
         {screen === "dojo" && (
           <DojoSimpulView
             dojoProgress={progress.dojoKnots}
-            muted={progress.soundMuted}
-            onCompleteKnot={handleDojoComplete}
-            onBackToMap={() => setScreen("home")}
+            onSelectKnot={openKnot}
+            onBackToHome={() => setScreen("home")}
           />
         )}
 
-        {screen === "water" && (
-          <WaterSimulation
-            rig={activeRig}
-            earnedStars={lastEarnedStars}
+        {screen === "workshop" && (
+          <CookingMamaWorkshop
+            key={`${activeKnot.id}-${workshopKey}`}
+            title={`Latih Simpul: ${activeKnot.name}`}
+            subtitle={`Tingkat: ${activeKnot.difficulty} · Buat apa? ${activeKnot.bestFor}`}
+            steps={activeSteps}
+            knotIds={[activeKnot.id]}
+            lessonSummary={activeKnot.tagline}
             muted={progress.soundMuted}
-            hasNextRig={hasNextRig}
-            onBackToWorkbench={() => setScreen("workbench")}
-            onNextRig={() => {
-              if (hasNextRig) {
-                openRig(RIGS[activeRigIndex + 1].id);
+            primaryCtaLabel={
+              nextKnot ? `Lanjut: ${nextKnot.name}` : "Kembali ke Daftar Simpul"
+            }
+            onBack={() => setScreen("dojo")}
+            onSessionComplete={({ stars, medal, averageScore }) => {
+              handleDojoComplete(activeKnot.id, stars, medal, averageScore);
+            }}
+            onPrimaryCta={() => {
+              if (nextKnot) {
+                openKnot(nextKnot.id);
+              } else {
+                setScreen("dojo");
               }
             }}
-            onBackToMap={() => setScreen("map")}
           />
-        )}
-
-        {screen === "challenge" && (
-          <SpotChallengeView
-            solvedIds={progress.solvedChallenges}
-            muted={progress.soundMuted}
-            onSolve={handleSolveChallenge}
-            onStartRig={openRig}
-            onBackToMap={() => setScreen("home")}
-          />
-        )}
-
-        {screen === "glossary" && (
-          <GlossaryView onBackToMap={() => setScreen("home")} />
         )}
       </main>
 
       <footer className="text-center text-xs text-[var(--fg-muted)] pt-1 pb-4 font-medium">
-        Rakit Pancing · Belajar merakit &amp; mengikat rangkaian memancing dengan mudah · Progres tersimpan otomatis.
+        Rakit Pancing · Sekolah Simpul Memancing · Progres tersimpan otomatis di browser.
       </footer>
 
       {confirmResetOpen && (
@@ -335,9 +274,9 @@ export function RakitPancingApp() {
             className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-3xl max-w-sm w-full p-5 space-y-4 shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-black">Reset Semua Progres?</h3>
+            <h3 className="text-base font-black">Reset Semua Progres Simpul?</h3>
             <p className="text-xs text-[var(--fg-muted)] leading-relaxed">
-              Semua medali, bintang, lencana kategori, progres Dojo Simpul, dan tantangan spot di browser ini akan dihapus.
+              Semua medali dan bintang simpul yang tersimpan di browser ini akan dihapus.
             </p>
             <div className="flex justify-end gap-2">
               <button

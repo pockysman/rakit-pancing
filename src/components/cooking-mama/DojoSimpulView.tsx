@@ -1,23 +1,14 @@
 "use client";
 
-import { useState } from "react";
 import { ArrowLeft, ArrowRight, Award, Star } from "lucide-react";
-import { KNOT_LIST, KNOTS } from "@/data/knots";
-import { DOJO_KNOT_STEPS } from "@/data/craft-steps";
+import { KNOT_LIST } from "@/data/knots";
 import { KnotDiagram } from "@/components/svg/KnotDiagram";
-import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorkshop";
 import type { DojoProgress, KnotId } from "@/types/game";
 
 interface DojoSimpulViewProps {
   dojoProgress: Record<string, DojoProgress>;
-  muted: boolean;
-  onCompleteKnot: (
-    knotId: KnotId,
-    stars: 1 | 2 | 3,
-    medal: "bronze" | "silver" | "gold",
-    score: number
-  ) => void;
-  onBackToMap: () => void;
+  onSelectKnot: (knotId: KnotId) => void;
+  onBackToHome: () => void;
 }
 
 const MEDAL_LABEL = {
@@ -29,54 +20,29 @@ const MEDAL_LABEL = {
 
 export function DojoSimpulView({
   dojoProgress,
-  muted,
-  onCompleteKnot,
-  onBackToMap,
+  onSelectKnot,
+  onBackToHome,
 }: DojoSimpulViewProps) {
-  const [activeKnotId, setActiveKnotId] = useState<KnotId | null>(null);
-
-  if (activeKnotId) {
-    const knot = KNOTS[activeKnotId];
-    const steps = DOJO_KNOT_STEPS[activeKnotId];
-    return (
-      <CookingMamaWorkshop
-        key={knot.id}
-        title={`Dojo Simpul: ${knot.name}`}
-        subtitle={`Latih 5 babak mengikat · Cocok untuk: ${knot.bestFor}`}
-        steps={steps}
-        knotIds={[knot.id]}
-        lessonSummary={knot.tagline}
-        muted={muted}
-        primaryCtaLabel="Pilih Simpul Lain"
-        onBack={() => setActiveKnotId(null)}
-        onSessionComplete={({ stars, medal, averageScore }) => {
-          onCompleteKnot(knot.id, stars, medal, averageScore);
-        }}
-        onPrimaryCta={() => setActiveKnotId(null)}
-      />
-    );
-  }
-
   return (
     <div className="space-y-5">
-      <div className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 card-shadow">
+      <div className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 card-shadow">
         <div className="flex items-center gap-2.5">
           <button
             type="button"
-            onClick={onBackToMap}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border border-[var(--border)] hover:border-[var(--primary)] text-xs font-semibold cursor-pointer transition"
+            onClick={onBackToHome}
+            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
           >
             <ArrowLeft className="w-3.5 h-3.5" />
-            Peta
+            Beranda
           </button>
           <div>
-            <h2 className="text-base sm:text-lg font-extrabold">Dojo Latihan Simpul</h2>
+            <h2 className="text-base sm:text-lg font-black">Pilih Simpul untuk Dilatih</h2>
             <p className="text-xs text-[var(--fg-muted)]">
-              Latih gerakan tangan 4 simpul wajib ala Cooking Mama sampai meraih Medali Emas!
+              Setiap simpul punya 5 langkah interaktif lengkap dengan penjelasan fungsi alatnya.
             </p>
           </div>
         </div>
-        <span className="text-xs px-3 py-1 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] font-semibold tabular-nums">
+        <span className="text-xs px-3 py-1 rounded-full bg-[#fef3c7] border-2 border-[#f59e0b] text-[#92400e] font-black tabular-nums">
           Dikuasai: {Object.keys(dojoProgress).length} / {KNOT_LIST.length}
         </span>
       </div>
@@ -90,43 +56,48 @@ export function DojoSimpulView({
           return (
             <div
               key={knot.id}
-              className="bg-[var(--surface)] border border-[var(--border)] rounded-2xl p-4 flex flex-col justify-between gap-3.5 card-shadow"
+              className="bg-[var(--surface)] border-3 border-[var(--border)] hover:border-[#0284c7] rounded-3xl p-4 sm:p-5 flex flex-col justify-between gap-3.5 card-shadow transition"
             >
               <div className="space-y-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <h3 className="text-base font-bold">{knot.name}</h3>
-                    <p className="text-xs text-[var(--fg-muted)]">{knot.tagline}</p>
+                    <h3 className="text-base font-black">{knot.name}</h3>
+                    <p className="text-xs text-[var(--fg-muted)] leading-relaxed mt-0.5">
+                      {knot.tagline}
+                    </p>
                   </div>
-                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] font-semibold shrink-0">
+                  <span className="text-xs px-2.5 py-0.5 rounded-full bg-[var(--surface-muted)] border border-[var(--border)] font-extrabold shrink-0">
                     {knot.difficulty}
                   </span>
                 </div>
 
-                <div className="rounded-xl bg-[var(--bg)] border border-[var(--border)] p-2.5">
+                <div className="rounded-2xl bg-[var(--bg)] border-2 border-[var(--border)] p-2.5">
                   <KnotDiagram id={knot.id} />
                 </div>
 
-                <p className="text-xs font-semibold text-[var(--primary)]">
-                  Dipakai untuk: {knot.bestFor}
-                </p>
+                <div className="rounded-xl bg-[#f0f9ff] dark:bg-[#0c2438] border border-[#bae6fd] dark:border-[#1d4ed8]/40 p-2.5 text-xs">
+                  <span className="font-black text-[#0369a1] dark:text-[#7dd3fc]">
+                    Cocok untuk apa?{" "}
+                  </span>
+                  <span className="font-semibold text-[var(--fg)]">{knot.bestFor}</span>
+                </div>
               </div>
 
-              <div className="pt-3 border-t border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
+              <div className="pt-3 border-t-2 border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
                 <div className="flex items-center gap-2 text-xs">
-                  <span className="inline-flex items-center gap-0.5 text-[var(--warning)]">
+                  <span className="inline-flex items-center gap-0.5 text-[#f59e0b]">
                     {[1, 2, 3].map((n) => (
                       <Star
                         key={n}
-                        className="w-3.5 h-3.5"
+                        className="w-4 h-4"
                         fill={n <= stars ? "currentColor" : "none"}
-                        opacity={n <= stars ? 1 : 0.35}
+                        opacity={n <= stars ? 1 : 0.3}
                       />
                     ))}
                   </span>
                   {medal !== "none" && (
-                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[var(--warning-bg)] font-bold">
-                      <Award className="w-3 h-3 text-[var(--warning)]" />
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] font-black">
+                      <Award className="w-3 h-3 text-[#d97706]" />
                       {MEDAL_LABEL[medal]}
                     </span>
                   )}
@@ -134,8 +105,8 @@ export function DojoSimpulView({
 
                 <button
                   type="button"
-                  onClick={() => setActiveKnotId(knot.id)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[var(--primary)] hover:bg-[var(--primary-hover)] text-[var(--primary-fg)] text-xs font-bold cursor-pointer transition"
+                  onClick={() => onSelectKnot(knot.id)}
+                  className="btn-game inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#0284c7] hover:bg-[#0369a1] border-[#075985] text-white text-xs font-black cursor-pointer"
                 >
                   Latih Ikat Sekarang
                   <ArrowRight className="w-3.5 h-3.5" />

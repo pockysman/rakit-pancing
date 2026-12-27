@@ -10,9 +10,9 @@ const plusJakarta = Plus_Jakarta_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Rakit Pancing — Game Tutorial Rangkaian Memancing",
+  title: "Rakit Pancing — Sekolah Simpul Memancing",
   description:
-    "Game edukasi interaktif berbahasa Indonesia untuk pemancing pemula: pelajari fungsi alat, rakit 8 jenis rangkaian pancing, uji di simulasi air, dan kuasai Tantangan Spot.",
+    "Game interaktif berbahasa Indonesia khusus belajar mengikat 4 simpul pancing wajib dari nol. Setiap langkah dijelaskan jelas: ini apa, buat apa, dan kalau salah apa akibatnya.",
 };
 
 export default function RootLayout({

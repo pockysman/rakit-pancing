@@ -85,6 +85,8 @@ export interface SimCallout {
   detail: string;
 }
 
+export type KnotVisualContext = "hook-eye" | "lure-ring" | "mid-line" | "pe-leader";
+
 export interface CraftStep {
   id: string;
   type: ActionStepType;
@@ -96,6 +98,11 @@ export interface CraftStep {
   timerSeconds: number;
   attachVariant?: AttachVariant;
   depthLabel?: string;
+  visualContext?: KnotVisualContext;
+  whatIsIt?: string;
+  whyDoIt?: string;
+  ifWrong?: string;
+  nodeHints?: string[];
 }
 
 export interface Point2D {

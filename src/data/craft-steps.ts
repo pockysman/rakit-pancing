@@ -408,48 +408,94 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
     {
       id: "dk-ic-1",
       type: "thread",
+      visualContext: "hook-eye",
       title: "Masukkan ke Mata Kail",
-      coachCue: "Seret ujung senar menembus mata kail!",
-      tip: "Sisakan sekitar 15 cm agar mudah dililit dengan jari.",
+      coachCue: "Masukkan ujung senar (oranye) lewat lubang Mata Kail!",
+      tip: "Sisakan sekitar 15 cm agar tanganmu mudah melilit di langkah berikutnya.",
       componentId: "kail-umpan",
       timerSeconds: 18,
+      whatIsIt:
+        "Lingkaran logam kecil adalah Mata Kail (lubang paling atas pada kail pancing). Garis oranye adalah ujung senar yang kamu pegang.",
+      whyDoIt:
+        "Supaya kail tersambung ke senar utama yang nyambung ke joran, dengan sisa panjang ±15 cm buat bahan lilitan.",
+      ifWrong:
+        "Kalau sisa senarnya terlalu pendek, kamu bakal kesusahan melilit 5 kali dan simpul jadi gampang lepas.",
+      nodeHints: [
+        "Pegang ujung senar (oranye)",
+        "Masukkan menembus lubang Mata Kail",
+        "Tarik keluar ke sisi kanan kail",
+        "Sisakan ±15 cm untuk dililit",
+      ],
     },
     {
       id: "dk-ic-2",
       type: "wind",
+      visualContext: "hook-eye",
       title: "Lilit 5 Kali Rapi",
-      coachCue: "Putar melingkar 5 kali mengelilingi senar utama!",
-      tip: "Jaga lilitan berjajar rapi, tidak bertumpuk.",
+      coachCue: "Putar ujung senar 5 kali mengelilingi senar utama!",
+      tip: "Jaga lilitan berjajar rapi ke kanan, jangan bertumpuk.",
       componentId: "kili-kili",
       targetTurns: 5,
       timerSeconds: 22,
+      whatIsIt:
+        "Garis biru adalah Senar Utama (nyambung ke joran). Bagian logam di kiri adalah Mata Kail. Tombol/lingkaran oranye adalah ujung senar yang berputar.",
+      whyDoIt:
+        "Lilitan 5× menciptakan gesekan pengunci. Saat ikan menarik, tiap lilitan saling menjepit erat sehingga kail tidak bisa meluncur lepas.",
+      ifWrong:
+        "Kalau cuma 1–2 lilitan, simpul bisa langsung melorot & kail copot saat kena tarikan ikan!",
     },
     {
       id: "dk-ic-3",
       type: "tuck",
+      visualContext: "hook-eye",
       title: "Selipkan ke Celah & Loop",
-      coachCue: "Lewatkan ujung ke celah bawah lalu loop luar!",
-      tip: "Bagian 'Improved' inilah yang mencegah simpul melorot.",
+      coachCue: "Lewatkan ujung senar ke Celah Dekat Mata Kail lalu Loop Besar!",
+      tip: "Bagian inilah kunci utama Improved Clinch agar tidak pernah melorot.",
       componentId: "kail-umpan",
       timerSeconds: 18,
+      whatIsIt:
+        "Titik 2 adalah Celah Dekat Mata Kail (lubang kecil tepat di antara mata kail & lilitan pertama). Titik 3 adalah Loop Besar Pengunci di atas lilitan.",
+      whyDoIt:
+        "Menyelipkan ujung ke celah lalu loop besar mengunci lilitan dua kali lipat — inilah arti kata 'Improved' (versi lebih kuat).",
+      ifWrong:
+        "Kalau dilewatkan, ujung senar bisa keluar sendiri saat ditarik kencang dan simpul terurai.",
+      nodeHints: [
+        "Ambil ujung senar (oranye) di ujung lilitan",
+        "Selipkan ke Celah Dekat Mata Kail",
+        "Lewatkan ke Loop Besar Pengunci di atas",
+      ],
     },
     {
       id: "dk-ic-4",
       type: "wet-cinch",
+      visualContext: "hook-eye",
       title: "Basahi & Tarik Rapat",
-      coachCue: "Ketuk tetes air lalu tarik ke Zona Hijau!",
-      tip: "Jangan pernah menarik rapat simpul dalam keadaan kering.",
+      coachCue: "Ketuk tetes air sebagai pelumas, lalu tarik pas ke Zona Hijau!",
+      tip: "Jangan pernah menarik rapat simpul senar dalam keadaan kering.",
       componentId: "kail-umpan",
       timerSeconds: 20,
+      whatIsIt:
+        "Tetes air adalah pelumas (di dunia nyata biasanya pakai air kolam atau sedikit ludah). Meteran bawah menunjukkan kekuatan tarikanmu.",
+      whyDoIt:
+        "Air mendinginkan gesekan antar-senar biar tidak panas/gosong. Tarikan Zona Hijau (72–88%) bikin simpul rapat sempurna tanpa melemahkan senar.",
+      ifWrong:
+        "Kalau kering, senar bisa terbakar gesekan & putus tiba-tiba. Kalau kendor (<60%) simpul melorot; kalau >95% senar bisa putus!",
     },
     {
       id: "dk-ic-5",
       type: "snip",
+      visualContext: "hook-eye",
       title: "Gunting Sisa Ujung",
-      coachCue: "Potong sisa senar pas di garis gunting!",
-      tip: "Improved Clinch Knot siap dipakai di hampir semua spot!",
+      coachCue: "Potong sisa senar tepat di garis merah (sisakan 2–3 mm)!",
+      tip: "Jangan memotong terlalu mepet ke simpul utama.",
       componentId: "kail-umpan",
       timerSeconds: 15,
+      whatIsIt:
+        "Kotak gulungan oranye di kiri adalah Simpul Rapat yang sudah jadi. Garis merah putus-putus adalah batas aman memotong sisa ujung senar.",
+      whyDoIt:
+        "Merapikan sisa ujung supaya tidak gampang mengait rumput/lumut dan tidak membuat ikan curiga, sambil menyisakan 2–3 mm pengaman.",
+      ifWrong:
+        "Kalau dipotong terlalu mepet (0 mm), ujung pendek bisa masuk kembali ke celah simpul saat ditarik ikan besar dan simpul lepas!",
     },
   ],
 
@@ -457,48 +503,94 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
     {
       id: "dk-lk-1",
       type: "thread",
-      title: "Masukkan ke Mata Lure",
-      coachCue: "Tembuskan ujung senar melewati cincin depan lure!",
-      tip: "Umpan butuh gelang longgar agar gerakannya berenang alami.",
+      visualContext: "lure-ring",
+      title: "Masukkan ke Cincin Lure",
+      coachCue: "Tembuskan ujung senar (oranye) melewati cincin depan lure!",
+      tip: "Lure butuh gelang longgar agar gerakannya bebas goyang seperti ikan asli.",
       componentId: "soft-lure",
       timerSeconds: 18,
+      whatIsIt:
+        "Cincin logam di depan umpan ikan tiruan (lure) adalah tempat menyambungkan senar.",
+      whyDoIt:
+        "Supaya kita bisa membentuk gelang kecil di depan lure, bukan ikatan mati yang kaku.",
+      ifWrong:
+        "Kalau diikat mati terlalu rapat, gerakan goyang lure jadi kaku dan kurang menarik ikan predator.",
+      nodeHints: [
+        "Pegang ujung senar (oranye)",
+        "Masukkan ke Cincin Depan Lure",
+        "Tarik memutar kembali ke kanan",
+        "Sisakan ruang buat gelang ±1 cm",
+      ],
     },
     {
       id: "dk-lk-2",
       type: "wind",
+      visualContext: "lure-ring",
       title: "Lilit 3 Putaran",
-      coachCue: "Putar jari melingkar 3 kali di atas simpul awal!",
-      tip: "Loop knot tidak butuh lilitan sebanyak clinch knot.",
+      coachCue: "Putar ujung senar 3 kali di atas cincin lure!",
+      tip: "Loop Knot cukup 3 lilitan supaya simpul tetap mungil.",
       componentId: "snap",
       targetTurns: 3,
       timerSeconds: 18,
+      whatIsIt:
+        "Garis biru adalah senar utama menuju joran. Putaran oranye membentuk batang pengunci tepat di atas cincin lure.",
+      whyDoIt:
+        "3 lilitan sudah cukup kuat menahan sentakan tanpa membuat simpul terlalu besar atau berat.",
+      ifWrong:
+        "Terlalu sedikit (1 lilitan) bisa lepas; terlalu banyak bikin gelang susah disetel.",
     },
     {
       id: "dk-lk-3",
       type: "tuck",
+      visualContext: "lure-ring",
       title: "Selipkan Balik ke Loop",
-      coachCue: "Kembalikan ujung senar ke dalam simpul longgar!",
-      tip: "Sisakan ukuran gelang sekitar 1 cm agar lure bebas goyang.",
+      coachCue: "Kembalikan ujung senar melewati celah lalu loop pengunci!",
+      tip: "Sisakan ukuran gelang sekitar 1 cm agar lure bebas berenang.",
       componentId: "snap",
       timerSeconds: 18,
+      whatIsIt:
+        "Loop pengunci adalah lingkaran kecil yang akan menahan ukuran gelang agar tidak menutup rapat saat ditarik.",
+      whyDoIt:
+        "Langkah ini mengunci gelang tetap terbuka sehingga lure bisa bergoyang kiri-kanan dengan natural.",
+      ifWrong:
+        "Kalau salah selip, gelang bisa menciut menjadi ikatan mati.",
+      nodeHints: [
+        "Pegang ujung senar (oranye)",
+        "Selipkan ke Celah Dekat Cincin",
+        "Lewatkan ke Loop Pengunci di atas",
+      ],
     },
     {
       id: "dk-lk-4",
       type: "wet-cinch",
+      visualContext: "lure-ring",
       title: "Basahi & Kencangkan",
       coachCue: "Basahi dulu lalu tarik pelan ke Zona Hijau!",
-      tip: "Tarik merata agar ukuran gelang tetap proporsional.",
+      tip: "Tarik merata supaya bentuk gelang tetap rapi ±1 cm.",
       componentId: "soft-lure",
       timerSeconds: 20,
+      whatIsIt:
+        "Tetes air melicinkan senar saat simpul mulai mengunci di atas gelang lure.",
+      whyDoIt:
+        "Biar senar tidak panas & putus, sekaligus memastikan simpul mengunci tanpa menghilangkan ruang gerak lure.",
+      ifWrong:
+        "Ditarik kering atau terlalu keras bisa bikin senar melemah dan putus saat strike gabus/toman.",
     },
     {
       id: "dk-lk-5",
       type: "snip",
+      visualContext: "lure-ring",
       title: "Gunting Sisa Senar",
-      coachCue: "Potong sisa ujung dengan bersih!",
-      tip: "Sisa pendek mencegah rumput tersangkut di dekat lure.",
+      coachCue: "Potong sisa ujung di garis merah (sisakan 2–3 mm)!",
+      tip: "Sisa yang pendek mencegah lumut & rumput air tersangkut di lure.",
       componentId: "soft-lure",
       timerSeconds: 15,
+      whatIsIt:
+        "Garis merah adalah batas potong aman supaya ujung sisa tidak terlalu panjang maupun terlalu mepet.",
+      whyDoIt:
+        "Supaya gerakan lure mulus di air tanpa ekor senar yang mengganggu atau mengait tanaman air.",
+      ifWrong:
+        "Dipotong terlalu mepet bisa membuat simpul terbuka saat lure menghantam struktur air.",
     },
   ],
 
@@ -506,48 +598,94 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
     {
       id: "dk-dl-1",
       type: "thread",
+      visualContext: "mid-line",
       title: "Siapkan Lipatan Tengah",
-      coachCue: "Arahkan senar mengikuti jalur lengkung membentuk loop!",
-      tip: "Dropper loop dibuat di tengah senar utama tanpa memotongnya.",
+      coachCue: "Arahkan senar membentuk lipatan lingkaran di tengah!",
+      tip: "Dropper Loop dibuat langsung di tengah senar utama tanpa memotongnya.",
       componentId: "kili-cabang",
       timerSeconds: 18,
+      whatIsIt:
+        "Ini adalah bagian tengah Senar Utama (biru) yang sedang dilipat menjadi lengkungan huruf U.",
+      whyDoIt:
+        "Supaya kamu bisa menambah cabang kail kedua di tengah senar tanpa memutus kekuatan senar utamanya.",
+      ifWrong:
+        "Kalau lipatannya terlalu kecil, nanti tidak ada cukup panjang buat diputar membentuk cabang.",
+      nodeHints: [
+        "Mulai dari sisi kiri lipatan",
+        "Angkat ke puncak lengkungan tengah",
+        "Turunkan ke sisi kanan",
+        "Rapikan lipatan memanjang",
+      ],
     },
     {
       id: "dk-dl-2",
       type: "wind",
+      visualContext: "mid-line",
       title: "Putar Silang 5 Kali",
-      coachCue: "Putar melingkar 5 kali agar terbentuk celah tengah!",
-      tip: "Makin rapi lilitan, makin kaku cabang kail berdiri ke samping.",
+      coachCue: "Putar melingkar 5 kali agar terbentuk celah di tengah!",
+      tip: "Semakin rapi putarannya, semakin kaku cabang berdiri ke samping.",
       componentId: "kail-samping",
       targetTurns: 5,
       timerSeconds: 22,
+      whatIsIt:
+        "Kedua sisi lipatan senar dipelintir bersama membentuk jalinan lilitan dengan ruang kecil di tengahnya.",
+      whyDoIt:
+        "Jalinan ini menjadi 'tulang' agar cabang kail menjulur kaku ke samping dan tidak mudah melilit senar utama.",
+      ifWrong:
+        "Kalau kurang dari 5 putaran, cabang gampang menempel/kusut dengan senar utama.",
     },
     {
       id: "dk-dl-3",
       type: "tuck",
+      visualContext: "mid-line",
       title: "Tarik Puncak Loop",
       coachCue: "Selipkan puncak lingkaran menembus celah tengah!",
-      tip: "Pegang puncak loop dengan kuat agar tidak kembali terlepas.",
+      tip: "Pegang puncak loop dengan kuat supaya tidak lepas kembali.",
       componentId: "kail-cabang-dua",
       timerSeconds: 18,
+      whatIsIt:
+        "Titik 2 adalah celah terbuka tepat di tengah lilitan. Titik 3 adalah arah keluar cabang baru ke samping.",
+      whyDoIt:
+        "Menarik puncak lipatan lewat celah tengah mengubah lipatan datar menjadi cabang T tegak lurus.",
+      ifWrong:
+        "Kalau puncak tidak melewati celah tengah, simpul langsung terlepas saat ditarik lurus.",
+      nodeHints: [
+        "Pegang puncak lipatan loop",
+        "Selipkan menembus celah tengah",
+        "Tarik keluar menjadi cabang samping",
+      ],
     },
     {
       id: "dk-dl-4",
       type: "wet-cinch",
+      visualContext: "mid-line",
       title: "Basahi & Tarik Dua Sisi",
       coachCue: "Basahi simpul lalu tarik ke Zona Hijau!",
-      tip: "Simpul harus rapat agar cabang senar tegak lurus.",
+      tip: "Tarik kedua ujung senar utama perlahan ke arah berlawanan.",
       componentId: "kail-cabang-dua",
       timerSeconds: 20,
+      whatIsIt:
+        "Air mendinginkan lilitan silang di tengah senar sebelum ditarik lurus mengunci cabang.",
+      whyDoIt:
+        "Agar bentuk T terkunci rapi dan senar utama tetap kuat tanpa luka panas.",
+      ifWrong:
+        "Tarik kering bisa merusak inti senar tepat di tengah rangkaianmu.",
     },
     {
       id: "dk-dl-5",
       type: "snip",
+      visualContext: "mid-line",
       title: "Rapikan Ujung Cabang",
-      coachCue: "Gunting satu sisi loop jika ingin jadi leader tunggal!",
-      tip: "Dropper loop sangat andal untuk cabang dua & paternoster.",
+      coachCue: "Gunting tepat di garis merah bila ingin dijadikan 1 helai cabang!",
+      tip: "Atau biarkan utuh sebagai loop jika ingin langsung mengaitkan kail bermata loop.",
       componentId: "kail-cabang-dua",
       timerSeconds: 15,
+      whatIsIt:
+        "Garis merah menunjukkan titik potong opsional kalau cabang loop ingin dibuka menjadi 1 utas senar kail.",
+      whyDoIt:
+        "Membuat panjang cabang rapi sehingga umpan melambai alami dan tidak saling menyangkut.",
+      ifWrong:
+        "Salah potong di dekat simpul utama bisa memutuskan seluruh rangkaian cabang.",
     },
   ],
 
@@ -555,48 +693,94 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
     {
       id: "dk-fg-1",
       type: "thread",
+      visualContext: "pe-leader",
       title: "Temukan PE & Leader",
-      coachCue: "Masukkan senar PE menembus tekukan U leader!",
-      tip: "Pastikan panjang leader cukup untuk meredam gesekan.",
+      coachCue: "Masukkan senar PE (oranye) menembus tekukan U Leader (biru)!",
+      tip: "Pastikan panjang leader cukup (±1 m) untuk meredam gesekan gigi/karang.",
       componentId: "senar-pe",
       timerSeconds: 18,
+      whatIsIt:
+        "Garis biru tebal adalah Shock Leader (senar tahan gesek). Garis oranye adalah Senar PE (senar utama tipis & kuat).",
+      whyDoIt:
+        "Supaya dua jenis senar berbeda ketebalan bisa disambung menjadi satu jalur yang mulus & super kuat.",
+      ifWrong:
+        "Kalau tidak melewati tekukan U dengan benar, lilitan PE tidak akan mencengkeram leader.",
+      nodeHints: [
+        "Pegang ujung senar PE (oranye)",
+        "Masukkan ke dalam tekukan U Leader",
+        "Sejajarkan di atas badan leader",
+        "Sisakan ruang lilitan rapi",
+      ],
     },
     {
       id: "dk-fg-2",
       type: "wind",
+      visualContext: "pe-leader",
       title: "Lilit Rapat 8 Kali",
-      coachCue: "Putar 8 kali untuk mengikat PE pada leader!",
-      tip: "Di dunia nyata lilitan FG/Albright bisa mencapai 12–16 kali.",
+      coachCue: "Putar 8 kali untuk membungkus Leader dengan senar PE!",
+      tip: "Di lapangan nyata, FG/Albright biasanya dililit 12–16 kali agar makin gigit.",
       componentId: "leader",
       targetTurns: 8,
       timerSeconds: 26,
+      whatIsIt:
+        "Senar PE (oranye) dililit rapat mengelilingi batang Leader (biru) membentuk lilitan seperti pegas/tabung ramping.",
+      whyDoIt:
+        "Makin kencang tarikan ikan, makin erat lilitan PE 'mencubit' leader (efek jebakan jari).",
+      ifWrong:
+        "Kalau lilitan jarang atau kurang banyak, senar PE licin bisa langsung melorot keluar dari leader!",
     },
     {
       id: "dk-fg-3",
       type: "tuck",
+      visualContext: "pe-leader",
       title: "Kunci Setengah Simpul",
       coachCue: "Selipkan ujung PE untuk mengunci lilitan (half hitch)!",
-      tip: "Kuncian ini menjaga lilitan tetap rapi saat digulung ke reel.",
+      tip: "Kuncian ini menjaga lilitan tetap rapi saat digulung melewati cincin joran.",
       componentId: "leader",
       timerSeconds: 18,
+      whatIsIt:
+        "Ujung PE diselipkan melewati celah & loop pengunci di ujung tabung lilitan.",
+      whyDoIt:
+        "Mencegah lilitan PE bergeser mundur atau terbuka ketika tidak sedang ditarik tegang.",
+      ifWrong:
+        "Tanpa kuncian akhir, ujung lilitan cepat berantakan waktu terkena cincin ujung joran (tip guide).",
+      nodeHints: [
+        "Pegang ujung senar PE (oranye)",
+        "Selipkan ke Celah Pengunci ujung lilitan",
+        "Kunci lewat Loop Half Hitch",
+      ],
     },
     {
       id: "dk-fg-4",
       type: "wet-cinch",
+      visualContext: "pe-leader",
       title: "Basahi & Tarik Ramping",
-      coachCue: "Basahi sambungan lalu tarik sampai Zona Hijau!",
-      tip: "Sambungan yang ramping tak tersangkut di cincin ujung joran.",
+      coachCue: "Basahi sambungan lalu tarik pas ke Zona Hijau!",
+      tip: "Sambungan yang ramping tidak akan nyangkut saat dilempar jauh.",
       componentId: "senar-pe",
       timerSeconds: 20,
+      whatIsIt:
+        "Pelumas air membantu lilitan PE merapat rata menempel sempurna di permukaan leader biru.",
+      whyDoIt:
+        "Menjadikan profil sambungan super ramping & memastikan PE benar-benar menggigit leader sebelum dipakai casting/laut.",
+      ifWrong:
+        "Tarik kering merusak lapisan PE dan bikin leader berkerut sehingga sambungan gampang putus.",
     },
     {
       id: "dk-fg-5",
       type: "snip",
+      visualContext: "pe-leader",
       title: "Gunting Sisa PE & Leader",
-      coachCue: "Geser gunting tepat di dekat pangkal sambungan!",
-      tip: "Mantap! FG/Albright Knot siap dipakai casting & laut.",
+      coachCue: "Potong rapi sisa ujung di garis merah dekat pangkal sambungan!",
+      tip: "Sisakan 2–3 mm saja supaya tidak nyangkut di ring joran.",
       componentId: "leader",
       timerSeconds: 15,
+      whatIsIt:
+        "Sambungan PE–Leader yang sudah padat di kiri. Garis merah adalah titik potong ujung sisa.",
+      whyDoIt:
+        "Sisa ujung yang pendek membuat lemparan lebih jauh dan mulus melewati setiap cincin joran.",
+      ifWrong:
+        "Sisa terlalu panjang memukul cincin joran saat lempar dan bikin kusut (wind knot).",
     },
   ],
 };
