@@ -31,17 +31,61 @@ export const HOOK_BAIT_WAYPOINTS: Point2D[] = [
 export const WIND_CENTER: Point2D = { x: 300, y: 166 };
 export const SNIP_TARGET = { x: 350, minY: 104, maxY: 232, toleranceX: 24 };
 
+/** Converts screen pointer coords to exact SVG viewBox coords (handles fullscreen meet aspect ratios). */
 export function toSvgPoint(
   svg: SVGSVGElement | null,
   clientX: number,
   clientY: number
 ): Point2D {
   if (!svg) return { x: 0, y: 0 };
+  const ctm = svg.getScreenCTM();
+  if (ctm) {
+    const pt = svg.createSVGPoint();
+    pt.x = clientX;
+    pt.y = clientY;
+    const transformed = pt.matrixTransform(ctm.inverse());
+    return { x: transformed.x, y: transformed.y };
+  }
   const rect = svg.getBoundingClientRect();
   return {
     x: ((clientX - rect.left) / Math.max(1, rect.width)) * VIEW_W,
     y: ((clientY - rect.top) / Math.max(1, rect.height)) * VIEW_H,
   };
+}
+
+interface SmoothRopeSvgProps {
+  d: string;
+  color?: string;
+  width?: number;
+}
+
+/** Renders a glossy, shaded 3D curved Bezier fishing line from a Verlet physics path. */
+export function SmoothRopeSvg({
+  d,
+  color = "#f59e0b",
+  width = 8.5,
+}: SmoothRopeSvgProps) {
+  if (!d) return null;
+  return (
+    <g fill="none" strokeLinecap="round" strokeLinejoin="round">
+      <path
+        d={d}
+        stroke="#451a03"
+        strokeWidth={width + 3}
+        opacity="0.26"
+        transform="translate(0, 3.5)"
+      />
+      <path d={d} stroke="#78350f" strokeWidth={width + 2.2} opacity="0.52" />
+      <path d={d} stroke={color} strokeWidth={width} />
+      <path
+        d={d}
+        stroke="#fef9c3"
+        strokeWidth={Math.max(1.5, width * 0.28)}
+        opacity="0.78"
+        transform="translate(0, -1.2)"
+      />
+    </g>
+  );
 }
 
 interface RopePathProps {
@@ -227,38 +271,87 @@ export function FishingHookArt({
   );
 }
 
+// Exact measured normalized ring/eye centers from transparent sprite cutouts
+export const HOOK_SPRITE = {
+  src: "/assets/sprite-hook.png",
+  eyeNormX: 0.6011,
+  eyeNormY: 0.2065,
+};
+
+export const LURE_SPRITE = {
+  src: "/assets/sprite-lure.png",
+  ringNormX: 0.8649,
+  ringNormY: 0.4939,
+};
+
+/** Back layer of the hand-painted steel hook (shank + left/back rim of Mata Kail) behind the feeding rope. */
+export function FishingHookVerticalBack({ eyeX, eyeY }: { eyeX: number; eyeY: number }) {
+  const size = 200;
+  const imgX = eyeX - HOOK_SPRITE.eyeNormX * size;
+  const imgY = eyeY - HOOK_SPRITE.eyeNormY * size;
+  return (
+    <g className="pointer-events-none">
+      <image
+        href={HOOK_SPRITE.src}
+        x={imgX}
+        y={imgY}
+        width={size}
+        height={size}
+        style={{ filter: "drop-shadow(0 4px 6px rgba(69,26,3,0.28))" }}
+      />
+    </g>
+  );
+}
+
+/** Front right-side rim of the hand-painted hook eye rendered ON TOP of the feeding rope for real pass-through depth. */
+export function FishingHookVerticalFront({ eyeX, eyeY }: { eyeX: number; eyeY: number }) {
+  const size = 200;
+  const imgX = eyeX - HOOK_SPRITE.eyeNormX * size;
+  const imgY = eyeY - HOOK_SPRITE.eyeNormY * size;
+  const clipId = `hook-eye-front-${Math.round(eyeX)}-${Math.round(eyeY)}`;
+  return (
+    <g className="pointer-events-none">
+      <defs>
+        <clipPath id={clipId}>
+          <rect x={eyeX + 1} y={eyeY - 26} width={30} height={52} />
+        </clipPath>
+      </defs>
+      <image
+        href={HOOK_SPRITE.src}
+        x={imgX}
+        y={imgY}
+        width={size}
+        height={size}
+        clipPath={`url(#${clipId})`}
+      />
+    </g>
+  );
+}
+
 interface AnchorHardwareArtProps {
   context?: KnotVisualContext;
   anchorX: number;
   anchorY: number;
 }
 
-/** Draws the real left-side anchor hardware for Wind / Tuck / WetCinch / Snip stages */
+/** Draws the real hand-painted left-side anchor hardware for Wind / Tuck / WetCinch / Snip stages */
 export function AnchorHardwareArt({
   context = "hook-eye",
   anchorX,
   anchorY,
 }: AnchorHardwareArtProps) {
   if (context === "lure-ring") {
+    const size = 148;
     return (
-      <g transform={`translate(${anchorX}, ${anchorY})`}>
-        {/* Mini colorful crankbait / minnow lure body */}
-        <path
-          d="M-18 0 L-36 -18 C-62 -22 -84 -10 -94 0 C-84 12 -62 22 -36 18 Z"
-          fill="#22c55e"
-          stroke="#14532d"
-          strokeWidth="3.5"
+      <g className="pointer-events-none">
+        <image
+          href={LURE_SPRITE.src}
+          x={anchorX - LURE_SPRITE.ringNormX * size}
+          y={anchorY - LURE_SPRITE.ringNormY * size}
+          width={size}
+          height={size}
+          style={{ filter: "drop-shadow(0 4px 6px rgba(69,26,3,0.26))" }}
         />
-        <path
-          d="M-36 -16 C-56 -18 -74 -10 -86 -2 L-36 -2 Z"
-          fill="#4ade80"
-          opacity="0.7"
-        />
-        <circle cx="-46" cy="-4" r="5.5" fill="#ffffff" stroke="#0f172a" strokeWidth="1.5" />
-        <circle cx="-45" cy="-4" r="2.8" fill="#0f172a" />
-        {/* Metallic nose ring */}
-        <circle cx="0" cy="0" r="17" fill="#ffffff" fillOpacity="0.3" stroke="#334155" strokeWidth="9" />
-        <circle cx="0" cy="0" r="17" fill="none" stroke="#e2e8f0" strokeWidth="5" />
       </g>
     );
   }
@@ -287,7 +380,6 @@ export function AnchorHardwareArt({
   if (context === "pe-leader") {
     return (
       <g transform={`translate(${anchorX}, ${anchorY})`}>
-        {/* Thick blue Shock Leader bent into a U-shape */}
         <path
           d="M-72 -18 L-10 -18 C12 -18 12 18 -10 18 L-72 18"
           fill="none"
@@ -306,7 +398,119 @@ export function AnchorHardwareArt({
     );
   }
 
-  return <FishingHookArt eyeX={anchorX} eyeY={anchorY} orientation="horizontal" />;
+  // Hand-painted steel J-hook rotated +90deg clockwise so shank extends LEFT from Mata Kail at (anchorX, anchorY)
+  const size = 156;
+  return (
+    <g transform={`rotate(90 ${anchorX} ${anchorY})`} className="pointer-events-none">
+      <image
+        href={HOOK_SPRITE.src}
+        x={anchorX - HOOK_SPRITE.eyeNormX * size}
+        y={anchorY - HOOK_SPRITE.eyeNormY * size}
+        width={size}
+        height={size}
+        style={{ filter: "drop-shadow(0 4px 6px rgba(69,26,3,0.28))" }}
+      />
+    </g>
+  );
+}
+
+/**
+ * Full hand-painted anchor hardware for ContinuousKnotStage positioned comfortably inside the mat
+ * (`anchorX = 152, anchorY = 172`), rendered BEHIND the threading Verlet rope.
+ */
+export function AnchorHardwareBack({
+  context = "hook-eye",
+  anchorX,
+  anchorY,
+}: AnchorHardwareArtProps) {
+  if (context === "lure-ring") {
+    const size = 160;
+    return (
+      <g className="pointer-events-none">
+        <image
+          href={LURE_SPRITE.src}
+          x={anchorX - LURE_SPRITE.ringNormX * size}
+          y={anchorY - LURE_SPRITE.ringNormY * size}
+          width={size}
+          height={size}
+          style={{ filter: "drop-shadow(0 4px 6px rgba(69,26,3,0.28))" }}
+        />
+      </g>
+    );
+  }
+  if (context === "mid-line" || context === "pe-leader") {
+    return <AnchorHardwareArt context={context} anchorX={anchorX} anchorY={anchorY} />;
+  }
+  const size = 164;
+  return (
+    <g transform={`rotate(90 ${anchorX} ${anchorY})`} className="pointer-events-none">
+      <image
+        href={HOOK_SPRITE.src}
+        x={anchorX - HOOK_SPRITE.eyeNormX * size}
+        y={anchorY - HOOK_SPRITE.eyeNormY * size}
+        width={size}
+        height={size}
+        style={{ filter: "drop-shadow(0 4px 6px rgba(69,26,3,0.28))" }}
+      />
+    </g>
+  );
+}
+
+/**
+ * Clipped FRONT rim of the hand-painted Mata Kail / silver nose ring rendered ON TOP
+ * of the threading rope so the line visibly passes THROUGH the hole across ALL 5 steps!
+ */
+export function AnchorHardwareEyeFront({
+  context = "hook-eye",
+  anchorX,
+  anchorY,
+}: AnchorHardwareArtProps) {
+  const clipId = `anchor-eye-front-${context}-${Math.round(anchorX)}-${Math.round(anchorY)}`;
+  if (context === "lure-ring") {
+    const size = 160;
+    return (
+      <g className="pointer-events-none">
+        <defs>
+          <clipPath id={clipId}>
+            <rect x={anchorX - 20} y={anchorY + 1} width={40} height={24} />
+          </clipPath>
+        </defs>
+        <image
+          href={LURE_SPRITE.src}
+          x={anchorX - LURE_SPRITE.ringNormX * size}
+          y={anchorY - LURE_SPRITE.ringNormY * size}
+          width={size}
+          height={size}
+          clipPath={`url(#${clipId})`}
+        />
+      </g>
+    );
+  }
+  if (context === "mid-line" || context === "pe-leader") {
+    return null;
+  }
+  const size = 164;
+  return (
+    <g className="pointer-events-none">
+      <defs>
+        <clipPath id={clipId}>
+          {/* Bottom front arc of the horizontally-oriented hook eye */}
+          <rect x={anchorX - 22} y={anchorY + 1} width={44} height={24} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <g transform={`rotate(90 ${anchorX} ${anchorY})`}>
+          <image
+            href={HOOK_SPRITE.src}
+            x={anchorX - HOOK_SPRITE.eyeNormX * size}
+            y={anchorY - HOOK_SPRITE.eyeNormY * size}
+            width={size}
+            height={size}
+          />
+        </g>
+      </g>
+    </g>
+  );
 }
 
 export function getAnchorLabel(context?: KnotVisualContext): string {

@@ -230,3 +230,126 @@ export function calculateMedal(scores: number[]): {
     title: "Medali Perunggu",
   };
 }
+
+/** Interpolates a point along a polyline for continuous progress in [0, waypoints.length - 1]. */
+export function samplePointOnPath(
+  waypoints: Point2D[],
+  progress: number
+): Point2D {
+  if (waypoints.length === 0) return { x: 0, y: 0 };
+  if (waypoints.length === 1) return waypoints[0];
+  const maxProg = waypoints.length - 1;
+  const clamped = Math.max(0, Math.min(maxProg, progress));
+  const seg = Math.min(maxProg - 1, Math.floor(clamped));
+  const t = clamped - seg;
+  const a = waypoints[seg];
+  const b = waypoints[seg + 1];
+  return {
+    x: a.x + (b.x - a.x) * t,
+    y: a.y + (b.y - a.y) * t,
+  };
+}
+
+/** Returns polyline vertices from start up to continuous progress so SVG draws a smoothly feeding rope. */
+export function samplePolylineUpTo(
+  waypoints: Point2D[],
+  progress: number
+): Point2D[] {
+  if (waypoints.length === 0) return [];
+  if (waypoints.length === 1) return [waypoints[0]];
+  const maxProg = waypoints.length - 1;
+  const clamped = Math.max(0, Math.min(maxProg, progress));
+  const whole = Math.floor(clamped);
+  const head = samplePointOnPath(waypoints, clamped);
+  const pts = waypoints.slice(0, whole + 1);
+  const last = pts[pts.length - 1];
+  if (!last || distance(last, head) > 0.5) {
+    pts.push(head);
+  }
+  return pts;
+}
+
+/**
+ * Projects a pointer position onto the active segment of waypoints and advances
+ * forward smoothly without allowing instant teleporting across the whole path.
+ */
+export function projectProgressAlongPath(
+  waypoints: Point2D[],
+  currentProgress: number,
+  pointer: Point2D,
+  maxCorridor = 88,
+  maxJump = 0.72
+): {
+  progress: number;
+  point: Point2D;
+  advanced: boolean;
+  completed: boolean;
+} {
+  if (waypoints.length <= 1) {
+    const pt = waypoints[0] ?? { x: 0, y: 0 };
+    return { progress: 0, point: pt, advanced: false, completed: true };
+  }
+
+  const maxProg = waypoints.length - 1;
+  const clampedCurr = Math.max(0, Math.min(maxProg, currentProgress));
+  if (clampedCurr >= maxProg - 0.04) {
+    return {
+      progress: maxProg,
+      point: waypoints[maxProg],
+      advanced: false,
+      completed: true,
+    };
+  }
+
+  const baseSeg = Math.min(maxProg - 1, Math.floor(clampedCurr));
+  const candidateSegs = [baseSeg];
+  if (clampedCurr - baseSeg >= 0.82 && baseSeg + 1 < maxProg) {
+    candidateSegs.push(baseSeg + 1);
+  }
+
+  let bestCandidate = clampedCurr;
+  let bestDist = Infinity;
+
+  for (const seg of candidateSegs) {
+    const a = waypoints[seg];
+    const b = waypoints[seg + 1];
+    const dx = b.x - a.x;
+    const dy = b.y - a.y;
+    const lenSq = dx * dx + dy * dy;
+    const rawT =
+      lenSq > 0 ? ((pointer.x - a.x) * dx + (pointer.y - a.y) * dy) / lenSq : 0;
+    const t = Math.max(0, Math.min(1, rawT));
+    const proj = { x: a.x + dx * t, y: a.y + dy * t };
+    const d = distance(pointer, proj);
+    const segProgress = seg + t;
+
+    if (d <= maxCorridor && segProgress > clampedCurr && segProgress - clampedCurr <= maxJump) {
+      if (d < bestDist) {
+        bestDist = d;
+        bestCandidate = segProgress;
+      }
+    }
+  }
+
+  const completed = bestCandidate >= maxProg - 0.04;
+  const finalProgress = completed ? maxProg : bestCandidate;
+  return {
+    progress: finalProgress,
+    point: samplePointOnPath(waypoints, finalProgress),
+    advanced: finalProgress > clampedCurr + 1e-4,
+    completed,
+  };
+}
+
+/** Smoothly oscillates tension between min and max using a cosine ease-in/out wave. */
+export function computeOscillatingTension(
+  elapsedMs: number,
+  min = 10,
+  max = 98,
+  cycleMs = 2600
+): number {
+  const safeCycle = Math.max(200, cycleMs);
+  const phase = (Math.max(0, elapsedMs) / safeCycle) * Math.PI * 2;
+  const norm = (1 - Math.cos(phase)) / 2;
+  return Math.round(min + (max - min) * norm);
+}

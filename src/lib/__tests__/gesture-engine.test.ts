@@ -9,9 +9,13 @@ import {
   calculateMedal,
   checkSnipCut,
   computeAngleDelta,
+  computeOscillatingTension,
   createInitialWindState,
   evaluateTensionZone,
   gradeStep,
+  projectProgressAlongPath,
+  samplePointOnPath,
+  samplePolylineUpTo,
 } from "@/lib/gesture-engine";
 import {
   DEFAULT_PROGRESS,
@@ -162,5 +166,62 @@ describe("gesture engine math", () => {
     progress = recordDojoCompletion(progress, "improved-clinch", 1, "bronze", 60);
     expect(progress.dojoKnots["improved-clinch"].bestMedal).toBe("silver");
     expect(progress.dojoKnots["improved-clinch"].bestScore).toBe(84);
+  });
+
+  it("samples and projects continuous rope progress along waypoints", () => {
+    const waypoints = [
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 300, y: 100 },
+    ];
+    expect(samplePointOnPath(waypoints, 0.5)).toEqual({ x: 150, y: 100 });
+    expect(samplePolylineUpTo(waypoints, 1.5)).toEqual([
+      { x: 100, y: 100 },
+      { x: 200, y: 100 },
+      { x: 250, y: 100 },
+    ]);
+
+    // Blocks teleporting directly to the far end
+    const jump = projectProgressAlongPath(waypoints, 0, { x: 300, y: 100 }, 88, 0.72);
+    expect(jump.advanced).toBe(false);
+    expect(jump.completed).toBe(false);
+
+    // Smooth forward push inside corridor
+    const step1 = projectProgressAlongPath(waypoints, 0, { x: 155, y: 112 }, 88, 0.72);
+    expect(step1.advanced).toBe(true);
+    expect(step1.progress).toBeCloseTo(0.55, 2);
+
+    // Does not slide backward
+    const back = projectProgressAlongPath(waypoints, step1.progress, { x: 110, y: 100 }, 88, 0.72);
+    expect(back.advanced).toBe(false);
+    expect(back.progress).toBeCloseTo(step1.progress, 2);
+
+    // Advances across node 1 and completes near the end
+    const mid = projectProgressAlongPath(waypoints, 0.9, { x: 250, y: 100 }, 88, 0.72);
+    expect(mid.progress).toBeCloseTo(1.5, 2);
+    const done = projectProgressAlongPath(waypoints, mid.progress, { x: 298, y: 100 }, 88, 0.72);
+    expect(done.completed).toBe(true);
+    expect(done.progress).toBe(2);
+  });
+
+  it("oscillates tension smoothly between min and max across green zone", () => {
+    const start = computeOscillatingTension(0, 10, 98, 2600);
+    const quarter = computeOscillatingTension(650, 10, 98, 2600);
+    const peak = computeOscillatingTension(1300, 10, 98, 2600);
+    const falling = computeOscillatingTension(1950, 10, 98, 2600);
+    const end = computeOscillatingTension(2600, 10, 98, 2600);
+
+    expect(start).toBe(10);
+    expect(quarter).toBeGreaterThan(45);
+    expect(quarter).toBeLessThan(65);
+    expect(peak).toBe(98);
+    expect(falling).toBeLessThan(peak);
+    expect(end).toBe(10);
+
+    // Confirm oscillation visits the perfect green zone (72-88%)
+    const samples = Array.from({ length: 26 }, (_, i) =>
+      computeOscillatingTension(i * 100, 10, 98, 2600)
+    );
+    expect(samples.some((v) => evaluateTensionZone(v) === "perfect")).toBe(true);
   });
 });

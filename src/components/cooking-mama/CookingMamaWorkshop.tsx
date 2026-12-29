@@ -1,22 +1,29 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import {
-  ArrowLeft,
   ArrowRight,
   Award,
-  CheckCircle2,
-  Info,
+  ChevronDown,
+  HelpCircle,
+  Menu,
   RotateCcw,
+  SkipForward,
   Star,
-  Timer,
+  Volume2,
+  VolumeX,
+  X,
 } from "lucide-react";
 import { calculateMedal, gradeStep } from "@/lib/gesture-engine";
-import { playMedalFanfare } from "@/lib/sound";
-import { CoachMascot } from "@/components/cooking-mama/CoachMascot";
-import { GestureStage } from "@/components/cooking-mama/GestureStage";
-import { KnotModal } from "@/components/game/KnotModal";
-import type { CoachMood, CraftStep, KnotId, StepResult } from "@/types/game";
+import { playClick, playMedalFanfare } from "@/lib/sound";
+import { ContinuousKnotStage } from "@/components/cooking-mama/ContinuousKnotStage";
+import type {
+  CraftStep,
+  DojoProgress,
+  KnotDefinition,
+  KnotId,
+  StepResult,
+} from "@/types/game";
 
 interface CookingMamaWorkshopProps {
   title: string;
@@ -26,7 +33,13 @@ interface CookingMamaWorkshopProps {
   lessonSummary: string;
   muted: boolean;
   primaryCtaLabel: string;
-  onBack: () => void;
+  knots: KnotDefinition[];
+  activeKnotId: KnotId;
+  dojoProgress: Record<string, DojoProgress>;
+  knotStars: { earned: number; max: number };
+  onSelectKnot: (knotId: KnotId) => void;
+  onToggleMute: () => void;
+  onResetAll: () => void;
   onSessionComplete: (summary: {
     stars: 1 | 2 | 3;
     medal: "gold" | "silver" | "bronze";
@@ -36,60 +49,50 @@ interface CookingMamaWorkshopProps {
   onPrimaryCta: () => void;
 }
 
+const MEDAL_LABEL = {
+  none: "",
+  bronze: "Perunggu",
+  silver: "Perak",
+  gold: "Emas",
+};
+
 export function CookingMamaWorkshop({
   title,
-  subtitle,
   steps,
-  knotIds,
   lessonSummary,
   muted,
   primaryCtaLabel,
-  onBack,
+  knots,
+  activeKnotId,
+  dojoProgress,
+  knotStars,
+  onSelectKnot,
+  onToggleMute,
+  onResetAll,
   onSessionComplete,
   onPrimaryCta,
 }: CookingMamaWorkshopProps) {
   const [stepIdx, setStepIdx] = useState(0);
-  const [stepKey, setStepKey] = useState(0);
+  const [sessionKey, setSessionKey] = useState(0);
   const [results, setResults] = useState<StepResult[]>([]);
   const [totalMistakes, setTotalMistakes] = useState(0);
-  const [timerMode, setTimerMode] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(steps[0]?.timerSeconds ?? 20);
-  const [timedOut, setTimedOut] = useState(false);
   const [stamp, setStamp] = useState<{ label: string; score: number } | null>(null);
-  const [coachMood, setCoachMood] = useState<CoachMood>("ready");
-  const [coachMessage, setCoachMessage] = useState(steps[0]?.coachCue ?? "");
-  const [knotOpen, setKnotOpen] = useState(false);
+  const [liveHint, setLiveHint] = useState(steps[0]?.coachCue ?? "");
+  const [infoOpen, setInfoOpen] = useState(false);
+  const [drawerOpen, setDrawerOpen] = useState(false);
   const [finished, setFinished] = useState(false);
 
   const currentStep = steps[stepIdx];
 
-  useEffect(() => {
-    if (!timerMode || finished || stamp || !currentStep) return;
-    const id = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          setTimedOut(true);
-          setCoachMood("encourage");
-          setCoachMessage("Waktu habis! Tenang, selesaikan pelan-pelan ya.");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(id);
-  }, [timerMode, finished, stamp, currentStep]);
-
-  function resetAll() {
+  function resetKnot() {
     setStepIdx(0);
-    setStepKey((k) => k + 1);
+    setSessionKey((k) => k + 1);
     setResults([]);
     setTotalMistakes(0);
-    setTimeLeft(steps[0]?.timerSeconds ?? 20);
-    setTimedOut(false);
     setStamp(null);
-    setCoachMood("ready");
-    setCoachMessage(steps[0]?.coachCue ?? "");
+    setLiveHint(steps[0]?.coachCue ?? "");
     setFinished(false);
+    setInfoOpen(false);
   }
 
   function handleStepComplete(outcome: {
@@ -100,7 +103,7 @@ export function CookingMamaWorkshop({
     if (!currentStep || stamp || finished) return;
     const graded = gradeStep(
       outcome.mistakes,
-      timedOut || Boolean(outcome.assisted),
+      Boolean(outcome.assisted),
       outcome.zone
     );
     const nextResults: StepResult[] = [
@@ -116,14 +119,6 @@ export function CookingMamaWorkshop({
 
     setResults(nextResults);
     setTotalMistakes(nextMistakes);
-    setCoachMood(graded.mood);
-    setCoachMessage(
-      graded.label === "SEMPURNA!"
-        ? "Luar biasa! Rapi sekali!"
-        : graded.label === "BAGUS!"
-          ? "Mantap, hampir sempurna!"
-          : "Oke, lanjut babak berikutnya!"
-    );
     setStamp({ label: graded.label, score: graded.score });
 
     setTimeout(() => {
@@ -131,8 +126,6 @@ export function CookingMamaWorkshop({
       if (stepIdx + 1 >= steps.length) {
         const final = calculateMedal(nextResults.map((r) => r.score));
         playMedalFanfare(muted, final.medal);
-        setCoachMood("celebrate");
-        setCoachMessage(`Hebat! Kamu meraih ${final.title}`);
         setFinished(true);
         onSessionComplete({
           stars: final.stars,
@@ -143,13 +136,9 @@ export function CookingMamaWorkshop({
       } else {
         const nextIdx = stepIdx + 1;
         setStepIdx(nextIdx);
-        setStepKey((k) => k + 1);
-        setTimeLeft(steps[nextIdx].timerSeconds);
-        setTimedOut(false);
-        setCoachMood("ready");
-        setCoachMessage(steps[nextIdx].coachCue);
+        setLiveHint(steps[nextIdx].coachCue);
       }
-    }, 780);
+    }, 680);
   }
 
   const finalSummary = calculateMedal(results.map((r) => r.score));
@@ -161,216 +150,331 @@ export function CookingMamaWorkshop({
         : "hue-rotate-[-22deg] saturate-125 brightness-90";
 
   return (
-    <div className="space-y-4">
-      {/* Workshop Top Bar */}
-      <div className="bg-[var(--surface)] border-2 border-[var(--border)] rounded-2xl p-3 sm:p-4 flex flex-col lg:flex-row lg:items-center justify-between gap-3 card-shadow">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <button
-            type="button"
-            onClick={onBack}
-            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer shrink-0"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" />
-            Kembali
-          </button>
-          <div className="min-w-0">
-            <h2 className="text-sm sm:text-base font-extrabold truncate">{title}</h2>
-            <p className="text-xs text-[var(--fg-muted)] truncate">{subtitle}</p>
-          </div>
+    <div className="relative w-full h-full overflow-hidden select-none">
+      {/* FULL-BLEED CONTINUOUS PHYSICS STAGE (NEVER unmounts between Steps 1 → 5!) */}
+      {!finished && currentStep && (
+        <div className="absolute inset-0 w-full h-full">
+          <ContinuousKnotStage
+            key={`${activeKnotId}-${sessionKey}`}
+            steps={steps}
+            stepIdx={stepIdx}
+            muted={muted}
+            disabled={Boolean(stamp) || drawerOpen || infoOpen}
+            onStepComplete={handleStepComplete}
+            onHintChange={(hint) => setLiveHint(hint)}
+          />
         </div>
-        <div className="flex flex-wrap items-center gap-2">
+      )}
+
+      {/* TOP-LEFT FLOATING HUD: Knot Switcher + 5-Dot Step Tracker */}
+      <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-auto max-w-[calc(100vw-180px)]">
+        <button
+          type="button"
+          onClick={() => {
+            playClick(muted);
+            setInfoOpen(false);
+            setDrawerOpen(true);
+          }}
+          className="btn-game inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#fffaf0]/95 backdrop-blur-md border-[#d6b384] text-[#1c2b36] text-xs sm:text-sm font-black shadow-lg cursor-pointer"
+        >
+          <Menu className="w-4 h-4 text-[#0284c7] shrink-0" />
+          <span className="truncate max-w-[150px] sm:max-w-[220px]">{title}</span>
+          <ChevronDown className="w-3.5 h-3.5 text-[#5a6c79] shrink-0" />
+        </button>
+
+        {!finished && currentStep && (
+          <div className="hidden sm:inline-flex items-center gap-2 px-3.5 py-2 rounded-2xl bg-[#0f172a]/75 backdrop-blur-md border border-white/20 text-white text-xs font-extrabold shadow-lg">
+            <span className="inline-flex items-center gap-1">
+              {steps.map((s, idx) => {
+                const done = Boolean(results[idx]);
+                const active = idx === stepIdx;
+                return (
+                  <span
+                    key={s.id}
+                    className={`w-2.5 h-2.5 rounded-full transition ${
+                      done
+                        ? "bg-[#22c55e]"
+                        : active
+                          ? "bg-[#fbbf24] scale-125 ring-2 ring-white/80"
+                          : "bg-white/35"
+                    }`}
+                  />
+                );
+              })}
+            </span>
+            <span className="tabular-nums text-[#fde68a]">
+              {stepIdx + 1}/{steps.length}
+            </span>
+            <span className="truncate max-w-[180px]">{currentStep.title}</span>
+          </div>
+        )}
+      </div>
+
+      {/* TOP-RIGHT FLOATING ICON CONTROLS */}
+      <div className="absolute top-3 right-3 sm:top-4 sm:right-4 z-20 flex items-center gap-1.5 pointer-events-auto">
+        {!finished && currentStep && (
           <button
             type="button"
             onClick={() => {
-              const next = !timerMode;
-              setTimerMode(next);
-              if (next && currentStep) {
-                setTimeLeft(currentStep.timerSeconds);
-                setTimedOut(false);
-              }
+              playClick(muted);
+              setDrawerOpen(false);
+              setInfoOpen((o) => !o);
             }}
-            className={`btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-extrabold cursor-pointer ${
-              timerMode
-                ? "bg-[#fef3c7] border-[#d97706] text-[#92400e]"
-                : "bg-[var(--surface-muted)] border-[var(--border-strong)] text-[var(--fg-muted)]"
+            aria-label="Penjelasan langkah ini"
+            title="Ini apa & buat apa?"
+            className={`btn-game w-10 h-10 rounded-2xl flex items-center justify-center shadow-lg cursor-pointer ${
+              infoOpen
+                ? "bg-[#0284c7] border-[#075985] text-white"
+                : "bg-[#fffaf0]/95 border-[#d6b384] text-[#0369a1]"
             }`}
           >
-            <Timer className="w-3.5 h-3.5" />
-            {timerMode ? "Mode Timer: ON" : "Mode Santai"}
+            <HelpCircle className="w-5 h-5" />
           </button>
+        )}
+        <button
+          type="button"
+          onClick={resetKnot}
+          aria-label="Ulangi simpul"
+          title="Ulangi simpul ini"
+          className="btn-game w-10 h-10 rounded-2xl bg-[#fffaf0]/95 border-[#d6b384] text-[#1c2b36] flex items-center justify-center shadow-lg cursor-pointer"
+        >
+          <RotateCcw className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={onToggleMute}
+          aria-label={muted ? "Aktifkan suara" : "Bisukan suara"}
+          title={muted ? "Aktifkan suara" : "Bisukan suara"}
+          className="btn-game w-10 h-10 rounded-2xl bg-[#fffaf0]/95 border-[#d6b384] text-[#1c2b36] flex items-center justify-center shadow-lg cursor-pointer"
+        >
+          {muted ? <VolumeX className="w-4 h-4 text-[#64748b]" /> : <Volume2 className="w-4 h-4" />}
+        </button>
+        {!finished && currentStep && (
           <button
             type="button"
-            onClick={() => setKnotOpen(true)}
-            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
+            onClick={() => {
+              playClick(muted);
+              handleStepComplete({ mistakes: 1, zone: "good", assisted: true });
+            }}
+            aria-label="Lewati langkah"
+            title="Lewati langkah ini"
+            className="btn-game w-10 h-10 rounded-2xl bg-[#fffaf0]/95 border-[#d6b384] text-[#475569] flex items-center justify-center shadow-lg cursor-pointer"
           >
-            <Info className="w-3.5 h-3.5" />
-            Info Simpul
+            <SkipForward className="w-4 h-4" />
           </button>
-          <button
-            type="button"
-            onClick={resetAll}
-            className="btn-game inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
-          >
-            <RotateCcw className="w-3.5 h-3.5" />
-            Ulangi
-          </button>
-        </div>
+        )}
       </div>
 
-      {/* Clear Visual Step Roadmap */}
-      <div className="grid grid-cols-5 gap-2">
-        {steps.map((s, idx) => {
-          const done = results[idx];
-          const active = !finished && idx === stepIdx;
-          return (
-            <div
-              key={s.id}
-              className={`rounded-2xl border-2 px-2 py-2 text-center transition ${
-                done
-                  ? "bg-[var(--success-bg)] border-[var(--success)] text-[var(--success)]"
-                  : active
-                    ? "bg-[var(--primary)] border-[#075985] text-white shadow-md scale-[1.02]"
-                    : "bg-[var(--surface)] border-[var(--border)] opacity-60"
-              }`}
-            >
-              <p className="text-xs font-black tabular-nums">
-                {done ? "✓ Selesai" : `Langkah ${idx + 1}`}
-              </p>
-              <p className="text-xs font-bold truncate hidden sm:block mt-0.5">
-                {s.title}
-              </p>
-            </div>
-          );
-        })}
-      </div>
-
-      {/* Timer Bar */}
-      {timerMode && !finished && currentStep && (
-        <div className="space-y-1">
-          <div className="flex items-center justify-between text-xs font-bold">
-            <span className="text-[var(--fg-muted)]">Waktu Langkah {stepIdx + 1}</span>
-            <span className={`tabular-nums ${timeLeft <= 5 ? "text-[var(--error)]" : ""}`}>
-              {timeLeft} detik
-            </span>
-          </div>
-          <div className="h-3 rounded-full bg-[var(--surface-muted)] overflow-hidden border-2 border-[var(--border)]">
-            <div
-              className={`h-full transition-all duration-700 ${
-                timeLeft <= 5 ? "bg-[var(--error)]" : "bg-[#f59e0b]"
-              }`}
-              style={{
-                width: `${Math.max(0, Math.min(100, (timeLeft / currentStep.timerSeconds) * 100))}%`,
-              }}
-            />
+      {/* BOTTOM-CENTER MINIMAL 1-LINE CUE PILL */}
+      {!finished && liveHint && !infoOpen && !drawerOpen && (
+        <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-[min(92vw,600px)] flex justify-center">
+          <div className="px-4 py-2 rounded-full bg-[#fffaf0]/94 backdrop-blur-md border-2 border-[#d6b384] shadow-xl text-[#1c2b36] text-xs sm:text-sm font-extrabold text-center leading-snug">
+            {liveHint}
           </div>
         </div>
       )}
 
-      {/* Active Stage vs HD Medal Summary */}
-      {!finished && currentStep ? (
-        <div className="relative space-y-3">
-          <CoachMascot mood={coachMood} message={coachMessage} tip={currentStep.tip} />
-
-          {/* Clear Color Legend Strip */}
-          <div className="flex flex-wrap items-center gap-2 sm:gap-3 px-3.5 py-2 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] text-xs font-extrabold card-shadow">
-            <span className="text-[var(--fg-muted)] uppercase tracking-wide text-[11px]">
-              Kunci Warna:
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[#0369a1] dark:text-[#7dd3fc]">
-              <span className="w-3 h-3 rounded-full bg-[#0284c7] ring-2 ring-[#bae6fd] shrink-0" />
-              Biru = Senar Utama (ke joran)
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[#b45309] dark:text-[#fcd34d]">
-              <span className="w-3 h-3 rounded-full bg-[#f59e0b] ring-2 ring-[#fef3c7] shrink-0" />
-              Oranye = Ujung Senar (yang diikat)
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-[var(--fg)]">
-              <span className="w-3 h-3 rounded-full bg-[#64748b] ring-2 ring-[#cbd5e1] shrink-0" />
-              Logam = Mata Kail / Alat
-            </span>
+      {/* STAMP POP */}
+      {stamp && (
+        <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
+          <div className="animate-stamp-pop px-8 py-4 rounded-3xl border-4 border-white shadow-2xl bg-[#f59e0b] text-white text-center">
+            <p className="text-3xl font-black tracking-wide drop-shadow">{stamp.label}</p>
+            <p className="text-xs font-extrabold opacity-95">+{stamp.score} poin</p>
           </div>
-
-          <GestureStage
-            key={`${currentStep.id}-${stepKey}`}
-            step={currentStep}
-            muted={muted}
-            disabled={Boolean(stamp)}
-            onComplete={handleStepComplete}
-            onMistake={(msg) => {
-              setCoachMood("encourage");
-              setCoachMessage(msg);
-            }}
-          />
-
-          {/* Always-Open Beginner Explanation Card ("Ini Apa & Buat Apa?") */}
-          {(currentStep.whatIsIt || currentStep.whyDoIt || currentStep.ifWrong) && (
-            <div className="rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4 space-y-2.5 card-shadow">
-              <p className="text-xs font-black uppercase tracking-wide text-[var(--primary)]">
-                Penjelasan Langkah {stepIdx + 1}: {currentStep.title}
-              </p>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
-                {currentStep.whatIsIt && (
-                  <div className="rounded-xl bg-[#f0f9ff] dark:bg-[#0c2438] border border-[#bae6fd] dark:border-[#1d4ed8]/40 p-3 space-y-1">
-                    <p className="text-xs font-black text-[#0369a1] dark:text-[#7dd3fc]">
-                      🔍 Ini apa?
-                    </p>
-                    <p className="text-xs text-[var(--fg)] leading-relaxed">
-                      {currentStep.whatIsIt}
-                    </p>
-                  </div>
-                )}
-                {currentStep.whyDoIt && (
-                  <div className="rounded-xl bg-[#f0fdf4] dark:bg-[#0d2818] border border-[#bbf7d0] dark:border-[#16a34a]/40 p-3 space-y-1">
-                    <p className="text-xs font-black text-[#15803d] dark:text-[#86efac]">
-                      🎯 Ini buat apa?
-                    </p>
-                    <p className="text-xs text-[var(--fg)] leading-relaxed">
-                      {currentStep.whyDoIt}
-                    </p>
-                  </div>
-                )}
-                {currentStep.ifWrong && (
-                  <div className="rounded-xl bg-[#fff7ed] dark:bg-[#2c1a0a] border border-[#fed7aa] dark:border-[#ea580c]/40 p-3 space-y-1">
-                    <p className="text-xs font-black text-[#c2410c] dark:text-[#fdba74]">
-                      ⚠️ Kalau salah / dilewat?
-                    </p>
-                    <p className="text-xs text-[var(--fg)] leading-relaxed">
-                      {currentStep.ifWrong}
-                    </p>
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
-
-          {stamp && (
-            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center">
-              <div className="animate-stamp-pop px-8 py-4 rounded-3xl border-4 border-white shadow-2xl bg-[#f59e0b] text-white text-center">
-                <p className="text-3xl font-black tracking-wide drop-shadow">
-                  {stamp.label}
-                </p>
-                <p className="text-xs font-extrabold opacity-95">+{stamp.score} poin</p>
-              </div>
-            </div>
-          )}
         </div>
-      ) : (
-        <div className="bg-[var(--surface)] border-4 border-[#eab308] rounded-3xl p-5 sm:p-7 space-y-5 card-shadow">
-          <div className="flex flex-col sm:flex-row items-center gap-6">
-            <div className="w-36 h-36 sm:w-40 sm:h-40 rounded-3xl border-4 border-[#fef3c7] bg-[#fffaf0] overflow-hidden shrink-0 animate-stamp-pop shadow-lg">
+      )}
+
+      {/* FLOATING "?" STEP EXPLANATION POPOVER */}
+      {infoOpen && currentStep && (
+        <div
+          className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
+          onClick={() => setInfoOpen(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl border-3 border-[#d6b384] bg-[#fffaf0] text-[#1c2b36] p-5 shadow-2xl space-y-3.5"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start justify-between gap-3">
+              <div className="flex items-center gap-3">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img
+                  src="/assets/coach-bang-mancing.jpg"
+                  alt="Bang Mancing"
+                  className="w-12 h-12 rounded-2xl border-2 border-[#f59e0b] object-cover shrink-0"
+                />
+                <div>
+                  <p className="text-[11px] font-black uppercase tracking-wide text-[#0284c7]">
+                    Langkah {stepIdx + 1}/{steps.length}
+                  </p>
+                  <h3 className="text-base font-black leading-tight">{currentStep.title}</h3>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInfoOpen(false)}
+                aria-label="Tutup penjelasan"
+                className="p-1.5 rounded-xl bg-[#f4ead8] hover:bg-[#e5d3b3] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="flex flex-wrap gap-2 text-[11px] font-extrabold">
+              <span className="px-2 py-0.5 rounded-full bg-[#e0f2fe] text-[#0369a1]">
+                Biru = Senar Utama
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#fef3c7] text-[#b45309]">
+                Oranye = Ujung Senar
+              </span>
+              <span className="px-2 py-0.5 rounded-full bg-[#e2e8f0] text-[#334155]">
+                Logam = Kail / Alat
+              </span>
+            </div>
+
+            <div className="space-y-2 text-xs leading-relaxed">
+              {currentStep.whatIsIt && (
+                <div className="rounded-2xl bg-[#f0f9ff] border border-[#bae6fd] p-3">
+                  <p className="font-black text-[#0369a1] mb-0.5">🔍 Ini apa?</p>
+                  <p>{currentStep.whatIsIt}</p>
+                </div>
+              )}
+              {currentStep.whyDoIt && (
+                <div className="rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] p-3">
+                  <p className="font-black text-[#15803d] mb-0.5">🎯 Ini buat apa?</p>
+                  <p>{currentStep.whyDoIt}</p>
+                </div>
+              )}
+              {currentStep.ifWrong && (
+                <div className="rounded-2xl bg-[#fff7ed] border border-[#fed7aa] p-3">
+                  <p className="font-black text-[#c2410c] mb-0.5">⚠️ Kalau salah / dilewat?</p>
+                  <p>{currentStep.ifWrong}</p>
+                </div>
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setInfoOpen(false)}
+              className="btn-game w-full py-2.5 rounded-2xl bg-[#0284c7] border-[#075985] text-white text-xs font-black cursor-pointer"
+            >
+              Paham, Lanjut Main!
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* FLOATING "PILIH SIMPUL" DRAWER MODAL */}
+      {drawerOpen && (
+        <div
+          className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
+          onClick={() => setDrawerOpen(false)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border-3 border-[#d6b384] bg-[#fffaf0] text-[#1c2b36] p-5 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-lg font-black">Pilih Simpul</h2>
+                <p className="text-xs text-[#5a6c79] font-semibold">
+                  Total bintang: {knotStars.earned}/{knotStars.max} ★
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setDrawerOpen(false)}
+                aria-label="Tutup daftar simpul"
+                className="p-2 rounded-xl bg-[#f4ead8] hover:bg-[#e5d3b3] cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <div className="space-y-2.5">
+              {knots.map((knot) => {
+                const prog = dojoProgress[knot.id];
+                const stars = prog?.bestStars ?? 0;
+                const medal = prog?.bestMedal ?? "none";
+                const isActive = knot.id === activeKnotId;
+                return (
+                  <button
+                    key={knot.id}
+                    type="button"
+                    onClick={() => {
+                      setDrawerOpen(false);
+                      onSelectKnot(knot.id);
+                    }}
+                    className={`w-full text-left rounded-2xl border-2 p-3.5 transition cursor-pointer flex items-center justify-between gap-3 ${
+                      isActive
+                        ? "bg-[#e0f2fe] border-[#0284c7]"
+                        : "bg-white border-[#e5d3b3] hover:border-[#0284c7]"
+                    }`}
+                  >
+                    <div className="min-w-0 space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-sm font-black truncate">{knot.name}</span>
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-[#f4ead8] font-bold shrink-0">
+                          {knot.difficulty}
+                        </span>
+                      </div>
+                      <p className="text-[11px] text-[#5a6c79] line-clamp-1">{knot.bestFor}</p>
+                    </div>
+                    <div className="flex items-center gap-1.5 shrink-0">
+                      <span className="inline-flex items-center gap-0.5 text-[#f59e0b]">
+                        {[1, 2, 3].map((n) => (
+                          <Star
+                            key={n}
+                            className="w-3.5 h-3.5"
+                            fill={n <= stars ? "currentColor" : "none"}
+                            opacity={n <= stars ? 1 : 0.28}
+                          />
+                        ))}
+                      </span>
+                      {medal !== "none" && (
+                        <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] font-black">
+                          {MEDAL_LABEL[medal]}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-2 border-t border-[#e5d3b3] flex justify-end">
+              <button
+                type="button"
+                onClick={() => {
+                  setDrawerOpen(false);
+                  onResetAll();
+                }}
+                className="text-xs font-bold text-[#dc2626] hover:underline cursor-pointer"
+              >
+                Reset Progres
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* FLOATING HD MEDAL OVERLAY */}
+      {finished && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]">
+          <div className="w-full max-w-lg rounded-3xl border-4 border-[#eab308] bg-[#fffaf0] text-[#1c2b36] p-6 shadow-2xl text-center space-y-4">
+            <div className="w-32 h-32 mx-auto animate-stamp-pop flex items-center justify-center">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/assets/medal-gold.jpg"
+                src="/assets/medal-gold.png"
                 alt={finalSummary.title}
-                className={`w-full h-full object-cover ${medalFilter}`}
+                className={`w-full h-full object-contain drop-shadow-xl ${medalFilter}`}
               />
             </div>
-            <div className="text-center sm:text-left space-y-2 flex-1">
-              <span className="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full bg-[#fef3c7] text-[#92400e] font-extrabold">
+            <div className="space-y-1">
+              <span className="inline-flex items-center gap-1 text-xs px-3 py-0.5 rounded-full bg-[#fef3c7] text-[#92400e] font-extrabold">
                 <Award className="w-3.5 h-3.5" />
-                Skor Rata-rata: {finalSummary.averageScore} / 100
+                Skor {finalSummary.averageScore} / 100
               </span>
-              <h3 className="text-2xl sm:text-3xl font-black">{finalSummary.title}</h3>
+              <h3 className="text-2xl font-black">{finalSummary.title}</h3>
               <div className="inline-flex items-center gap-1 text-[#f59e0b]">
                 {[1, 2, 3].map((n) => (
                   <Star
@@ -381,56 +485,29 @@ export function CookingMamaWorkshop({
                   />
                 ))}
               </div>
-              <p className="text-xs sm:text-sm text-[var(--fg-muted)] leading-relaxed">
-                {lessonSummary}
-              </p>
+              <p className="text-xs text-[#5a6c79] max-w-sm mx-auto">{lessonSummary}</p>
             </div>
-          </div>
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2">
-            {results.map((r, i) => (
-              <div
-                key={r.stepId}
-                className="rounded-2xl border-2 border-[var(--border)] bg-[var(--bg)] p-3 text-xs space-y-0.5"
+            <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              <button
+                type="button"
+                onClick={resetKnot}
+                className="btn-game inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#f4ead8] border-[#c9ae80] text-[#1c2b36] text-xs font-extrabold cursor-pointer"
               >
-                <p className="font-bold text-[var(--fg-muted)] truncate">
-                  {i + 1}. {r.title}
-                </p>
-                <p className="font-black flex items-center gap-1 text-[var(--success)]">
-                  <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
-                  {r.label}
-                </p>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-end gap-2.5 pt-2 border-t-2 border-[var(--border)]">
-            <button
-              type="button"
-              onClick={resetAll}
-              className="btn-game inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[var(--surface-muted)] border-[var(--border-strong)] text-xs font-extrabold cursor-pointer"
-            >
-              <RotateCcw className="w-4 h-4" />
-              Ulangi Demi Emas
-            </button>
-            <button
-              type="button"
-              onClick={onPrimaryCta}
-              className="btn-game inline-flex items-center gap-1.5 px-6 py-3 rounded-2xl bg-[#16a34a] hover:bg-[#15803d] border-[#14532d] text-white text-sm font-black cursor-pointer"
-            >
-              {primaryCtaLabel}
-              <ArrowRight className="w-4 h-4" />
-            </button>
+                <RotateCcw className="w-4 h-4" />
+                Ulangi
+              </button>
+              <button
+                type="button"
+                onClick={onPrimaryCta}
+                className="btn-game inline-flex items-center gap-1.5 px-6 py-2.5 rounded-2xl bg-[#16a34a] hover:bg-[#15803d] border-[#14532d] text-white text-sm font-black cursor-pointer"
+              >
+                {primaryCtaLabel}
+                <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
           </div>
         </div>
       )}
-
-      <KnotModal
-        open={knotOpen}
-        rigName={title}
-        knotIds={knotIds}
-        onClose={() => setKnotOpen(false)}
-      />
     </div>
   );
 }
