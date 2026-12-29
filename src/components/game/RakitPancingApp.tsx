@@ -10,11 +10,13 @@ import {
   resetProgress,
   saveProgress,
 } from "@/lib/storage";
-import { playClick } from "@/lib/sound";
+import { playBackHome, playSelectKnot, playToggleSound } from "@/lib/sound";
 import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorkshop";
+import { MainMenuScreen } from "@/components/game/MainMenuScreen";
 import type { GameProgress, KnotId } from "@/types/game";
 
 export function RakitPancingApp() {
+  const [screen, setScreen] = useState<"menu" | "play">("menu");
   const [activeKnotId, setActiveKnotId] = useState<KnotId>(KNOT_LIST[0].id);
   const [workshopKey, setWorkshopKey] = useState(0);
   const [progress, setProgress] = useState<GameProgress>(DEFAULT_PROGRESS);
@@ -31,6 +33,9 @@ export function RakitPancingApp() {
   }, [progress, hydrated]);
 
   const activeKnot = KNOTS[activeKnotId] ?? KNOT_LIST[0];
+  const recommendedKnot =
+    KNOT_LIST.find((k) => (progress.dojoKnots[k.id]?.bestStars ?? 0) === 0) ??
+    activeKnot;
   const activeSteps = DOJO_KNOT_STEPS[activeKnot.id];
   const activeIndex = KNOT_LIST.findIndex((k) => k.id === activeKnot.id);
   const nextKnot =
@@ -46,17 +51,32 @@ export function RakitPancingApp() {
     max: KNOT_LIST.length * 3,
   };
 
-  function handleSelectKnot(knotId: KnotId) {
-    playClick(progress.soundMuted);
+  function handleSelectKnot(knotId: KnotId, options?: { silent?: boolean }) {
+    if (!options?.silent) {
+      playSelectKnot(progress.soundMuted);
+    }
     setActiveKnotId(knotId);
     setWorkshopKey((k) => k + 1);
   }
 
+  function handleStartPlay(knotId: KnotId) {
+    // MainMenuScreen already plays a tailored start/select sound.
+    handleSelectKnot(knotId, { silent: true });
+    setScreen("play");
+  }
+
+  function handleBackToMenu() {
+    playBackHome(progress.soundMuted);
+    setScreen("menu");
+  }
+
   function handleToggleMute() {
+    const nextMuted = !progress.soundMuted;
     setProgress((prev) => ({
       ...prev,
-      soundMuted: !prev.soundMuted,
+      soundMuted: nextMuted,
     }));
+    playToggleSound(nextMuted);
   }
 
   function handleDojoComplete(
@@ -73,6 +93,21 @@ export function RakitPancingApp() {
     setProgress(resetProgress());
     setActiveKnotId(KNOT_LIST[0].id);
     setWorkshopKey((k) => k + 1);
+  }
+
+  if (screen === "menu") {
+    return (
+      <MainMenuScreen
+        knots={KNOT_LIST}
+        recommendedKnot={recommendedKnot}
+        dojoProgress={progress.dojoKnots}
+        knotStars={knotStars}
+        muted={progress.soundMuted}
+        onStartPlay={handleStartPlay}
+        onToggleMute={handleToggleMute}
+        onResetAll={handleResetAll}
+      />
+    );
   }
 
   return (
@@ -101,6 +136,7 @@ export function RakitPancingApp() {
           dojoProgress={progress.dojoKnots}
           knotStars={knotStars}
           onSelectKnot={handleSelectKnot}
+          onBackToMenu={handleBackToMenu}
           onToggleMute={handleToggleMute}
           onResetAll={handleResetAll}
           onSessionComplete={({ stars, medal, averageScore }) => {

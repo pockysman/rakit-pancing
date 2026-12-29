@@ -339,3 +339,42 @@ body {
 .animate-hand-bob {
   animation: handBob 1.1s ease-in-out infinite;
 }
+
+/* Main Menu Tactile 3D Buttons & Entrance */
+@keyframes menuFloatIn {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.98);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0px) scale(1);
+  }
+}
+
+.animate-menu-in {
+  animation: menuFloatIn 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.btn-menu-3d {
+  position: relative;
+  border-width: 3px;
+  border-bottom-width: 7px;
+  transition: transform 0.12s cubic-bezier(0.22, 1, 0.36, 1),
+    filter 0.14s ease,
+    border-bottom-width 0.12s ease,
+    box-shadow 0.14s ease;
+  box-shadow: 0 8px 18px -4px rgba(24, 18, 12, 0.32);
+}
+
+.btn-menu-3d:hover:not(:disabled) {
+  transform: translateY(-2px);
+  filter: brightness(1.04);
+  box-shadow: 0 12px 22px -6px rgba(24, 18, 12, 0.36);
+}
+
+.btn-menu-3d:active:not(:disabled) {
+  transform: translateY(3px);
+  border-bottom-width: 3px;
+  box-shadow: 0 4px 10px -2px rgba(24, 18, 12, 0.28);
+}

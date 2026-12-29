@@ -6,6 +6,7 @@ import {
   Award,
   ChevronDown,
   HelpCircle,
+  Home,
   Menu,
   RotateCcw,
   SkipForward,
@@ -15,7 +16,13 @@ import {
   X,
 } from "lucide-react";
 import { calculateMedal, gradeStep } from "@/lib/gesture-engine";
-import { playClick, playMedalFanfare } from "@/lib/sound";
+import {
+  playClick,
+  playCloseModal,
+  playHelpChime,
+  playMedalFanfare,
+  playOpenMenu,
+} from "@/lib/sound";
 import { ContinuousKnotStage } from "@/components/cooking-mama/ContinuousKnotStage";
 import type {
   CraftStep,
@@ -38,6 +45,7 @@ interface CookingMamaWorkshopProps {
   dojoProgress: Record<string, DojoProgress>;
   knotStars: { earned: number; max: number };
   onSelectKnot: (knotId: KnotId) => void;
+  onBackToMenu?: () => void;
   onToggleMute: () => void;
   onResetAll: () => void;
   onSessionComplete: (summary: {
@@ -67,6 +75,7 @@ export function CookingMamaWorkshop({
   dojoProgress,
   knotStars,
   onSelectKnot,
+  onBackToMenu,
   onToggleMute,
   onResetAll,
   onSessionComplete,
@@ -85,6 +94,7 @@ export function CookingMamaWorkshop({
   const currentStep = steps[stepIdx];
 
   function resetKnot() {
+    playClick(muted);
     setStepIdx(0);
     setSessionKey((k) => k + 1);
     setResults([]);
@@ -166,12 +176,23 @@ export function CookingMamaWorkshop({
         </div>
       )}
 
-      {/* TOP-LEFT FLOATING HUD: Knot Switcher + 5-Dot Step Tracker */}
+      {/* TOP-LEFT FLOATING HUD: Home + Knot Switcher + 5-Dot Step Tracker */}
       <div className="absolute top-3 left-3 sm:top-4 sm:left-4 z-20 flex flex-wrap items-center gap-2 pointer-events-auto max-w-[calc(100vw-180px)]">
+        {onBackToMenu && (
+          <button
+            type="button"
+            onClick={onBackToMenu}
+            aria-label="Kembali ke Menu Utama"
+            title="Menu Utama"
+            className="btn-game w-10 h-10 rounded-2xl bg-[#fffaf0]/95 backdrop-blur-md border-[#d6b384] text-[#3a2516] flex items-center justify-center shadow-lg cursor-pointer shrink-0"
+          >
+            <Home className="w-4 h-4 text-[#b45309]" />
+          </button>
+        )}
         <button
           type="button"
           onClick={() => {
-            playClick(muted);
+            playOpenMenu(muted);
             setInfoOpen(false);
             setDrawerOpen(true);
           }}
@@ -216,7 +237,11 @@ export function CookingMamaWorkshop({
           <button
             type="button"
             onClick={() => {
-              playClick(muted);
+              if (infoOpen) {
+                playCloseModal(muted);
+              } else {
+                playHelpChime(muted);
+              }
               setDrawerOpen(false);
               setInfoOpen((o) => !o);
             }}
@@ -288,7 +313,10 @@ export function CookingMamaWorkshop({
       {infoOpen && currentStep && (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/40 backdrop-blur-[2px]"
-          onClick={() => setInfoOpen(false)}
+          onClick={() => {
+            playCloseModal(muted);
+            setInfoOpen(false);
+          }}
         >
           <div
             className="w-full max-w-md rounded-3xl border-3 border-[#d6b384] bg-[#fffaf0] text-[#1c2b36] p-5 shadow-2xl space-y-3.5"
@@ -311,7 +339,10 @@ export function CookingMamaWorkshop({
               </div>
               <button
                 type="button"
-                onClick={() => setInfoOpen(false)}
+                onClick={() => {
+                  playCloseModal(muted);
+                  setInfoOpen(false);
+                }}
                 aria-label="Tutup penjelasan"
                 className="p-1.5 rounded-xl bg-[#f4ead8] hover:bg-[#e5d3b3] cursor-pointer"
               >
@@ -354,7 +385,10 @@ export function CookingMamaWorkshop({
 
             <button
               type="button"
-              onClick={() => setInfoOpen(false)}
+              onClick={() => {
+                playCloseModal(muted);
+                setInfoOpen(false);
+              }}
               className="btn-game w-full py-2.5 rounded-2xl bg-[#0284c7] border-[#075985] text-white text-xs font-black cursor-pointer"
             >
               Paham, Lanjut Main!
@@ -367,7 +401,10 @@ export function CookingMamaWorkshop({
       {drawerOpen && (
         <div
           className="absolute inset-0 z-40 flex items-center justify-center p-4 bg-black/45 backdrop-blur-[2px]"
-          onClick={() => setDrawerOpen(false)}
+          onClick={() => {
+            playCloseModal(muted);
+            setDrawerOpen(false);
+          }}
         >
           <div
             className="w-full max-w-lg rounded-3xl border-3 border-[#d6b384] bg-[#fffaf0] text-[#1c2b36] p-5 shadow-2xl space-y-4 max-h-[88dvh] overflow-y-auto"
@@ -382,7 +419,10 @@ export function CookingMamaWorkshop({
               </div>
               <button
                 type="button"
-                onClick={() => setDrawerOpen(false)}
+                onClick={() => {
+                  playCloseModal(muted);
+                  setDrawerOpen(false);
+                }}
                 aria-label="Tutup daftar simpul"
                 className="p-2 rounded-xl bg-[#f4ead8] hover:bg-[#e5d3b3] cursor-pointer"
               >
@@ -441,7 +481,21 @@ export function CookingMamaWorkshop({
               })}
             </div>
 
-            <div className="pt-2 border-t border-[#e5d3b3] flex justify-end">
+            <div className="pt-2 border-t border-[#e5d3b3] flex items-center justify-between gap-2">
+              {onBackToMenu ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDrawerOpen(false);
+                    onBackToMenu();
+                  }}
+                  className="text-xs font-extrabold text-[#0284c7] hover:underline cursor-pointer"
+                >
+                  &larr; Menu Utama
+                </button>
+              ) : (
+                <span />
+              )}
               <button
                 type="button"
                 onClick={() => {
@@ -488,6 +542,16 @@ export function CookingMamaWorkshop({
               <p className="text-xs text-[#5a6c79] max-w-sm mx-auto">{lessonSummary}</p>
             </div>
             <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
+              {onBackToMenu && (
+                <button
+                  type="button"
+                  onClick={onBackToMenu}
+                  className="btn-game inline-flex items-center gap-1.5 px-4 py-2.5 rounded-2xl bg-[#fffaf0] border-[#d6b384] text-[#3a2516] text-xs font-extrabold cursor-pointer"
+                >
+                  <Home className="w-4 h-4 text-[#b45309]" />
+                  Menu Utama
+                </button>
+              )}
               <button
                 type="button"
                 onClick={resetKnot}
