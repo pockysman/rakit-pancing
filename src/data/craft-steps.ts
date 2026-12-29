@@ -718,7 +718,7 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
       visualContext: "pe-leader",
       title: "Lilit Rapat 8 Kali",
       coachCue: "Putar 8 kali untuk membungkus Leader dengan senar PE!",
-      tip: "Di lapangan nyata, FG/Albright biasanya dililit 12–16 kali agar makin gigit.",
+      tip: "Di lapangan nyata, Albright Knot biasanya dililit 12–16 kali agar makin gigit.",
       componentId: "leader",
       targetTurns: 8,
       timerSeconds: 26,
@@ -781,6 +781,90 @@ export const DOJO_KNOT_STEPS: Record<KnotId, CraftStep[]> = {
         "Sisa ujung yang pendek membuat lemparan lebih jauh dan mulus melewati setiap cincin joran.",
       ifWrong:
         "Sisa terlalu panjang memukul cincin joran saat lempar dan bikin kusut (wind knot).",
+    },
+  ],
+
+  "fg-knot": [
+    {
+      id: "dk-fgk-1",
+      type: "thread",
+      visualContext: "fg-straight",
+      title: "Silangkan PE & Leader Lurus",
+      coachCue: "Tahan leader biru tetap lurus, lalu silangkan senar PE oranye!",
+      tip: "Berbeda dari Albright (tekuk U), pada FG Knot asli leader wajib lurus tegang.",
+      componentId: "senar-pe",
+      timerSeconds: 18,
+      whatIsIt:
+        "Garis biru tebal adalah Shock Leader yang ditarik lurus. Garis oranye adalah Senar PE (braid) tipis yang super kuat.",
+      whyDoIt:
+        "Posisi silang awal membuat PE bisa mencengkeram lurus sepanjang permukaan leader tanpa tekukan besar.",
+      ifWrong:
+        "Kalau leader dibiarkan kendor atau ditekuk, anyaman PE tidak akan tersusun rapi seperti jebakan jari.",
+    },
+    {
+      id: "dk-fgk-2",
+      type: "wind",
+      visualContext: "fg-straight",
+      title: "Anyam Atas–Bawah 8×",
+      coachCue: "Anyam PE bergantian ↑ Atas lalu ↓ Bawah melewati leader lurus!",
+      tip: "Di lapangan untuk predator besar, biasanya dianyam 16–24 kali.",
+      componentId: "leader",
+      targetTurns: 8,
+      timerSeconds: 26,
+      whatIsIt:
+        "Pola anyaman silang atas–bawah menciptakan efek Chinese finger trap (jebakan jari).",
+      whyDoIt:
+        "Semakin kencang ikan menarik, semakin erat lilitan PE menggigit ke dalam badan leader.",
+      ifWrong:
+        "Kalau arah anyaman tidak rapi atau terlalu jarang, PE licin langsung melorot keluar dari leader!",
+    },
+    {
+      id: "dk-fgk-3",
+      type: "tuck",
+      visualContext: "fg-straight",
+      title: "Kunci Half Hitch 2×",
+      coachCue: "Kunci ujung anyaman melewati cincin Half Hitch 1 dan Half Hitch 2!",
+      tip: "Setengah simpul menjaga anyaman tidak melonggar saat tidak ada beban.",
+      componentId: "leader",
+      timerSeconds: 18,
+      whatIsIt:
+        "Dua simpul setengah (half hitch) di ujung kanan berfungsi sebagai pagar pengunci anyaman PE.",
+      whyDoIt:
+        "Tanpa half hitch, ujung anyaman bisa buyar waktu meluncur memukul cincin joran (guide ring).",
+      ifWrong:
+        "Ujung anyaman cepat terurai sebelum sempat kena tarikan ikan besar.",
+    },
+    {
+      id: "dk-fgk-4",
+      type: "wet-cinch",
+      visualContext: "fg-straight",
+      title: "Basahi & Tarik Ramping",
+      coachCue: "Basahi anyaman dulu, lalu tahan tombol tarik hingga ramping sempurna!",
+      tip: "FG yang terpasang benar akan berubah warna sedikit lebih gelap di titik gigitannya.",
+      componentId: "senar-pe",
+      timerSeconds: 22,
+      whatIsIt:
+        "Tetes air mendinginkan gesekan antara serat PE yang kasar dan permukaan leader.",
+      whyDoIt:
+        "Tarikan stabil memastikan tiap baris anyaman menanam rapat rata ke dalam leader tanpa benjolan besar.",
+      ifWrong:
+        "Kalau kering atau setengah hati, anyaman PE belum menggigit dan akan melorot saat kena strike berat!",
+    },
+    {
+      id: "dk-fgk-5",
+      type: "snip",
+      visualContext: "fg-straight",
+      title: "Gunting Sisa Ramping",
+      coachCue: "Potong rapi sisa ujung di garis merah (sisakan 2 mm)!",
+      tip: "Sisa sependek ini membuat sambungan meluncur mulus melewati ring terkecil.",
+      componentId: "leader",
+      timerSeconds: 15,
+      whatIsIt:
+        "Sambungan FG Knot lurus yang sudah ramping di sepanjang leader biru.",
+      whyDoIt:
+        "Memaksimalkan jarak lempar casting & mencegah bunyi 'tek!' kasar di cincin ujung joran.",
+      ifWrong:
+        "Kalau ujung leader sisa kepanjangan, akan menghantam ring joran dan memicu kusut (wind knot).",
     },
   ],
 };

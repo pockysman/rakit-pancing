@@ -629,8 +629,12 @@ export function ContinuousKnotStage({
       }
 
       // Compute continuous coil geometry (slides snugly LEFT & compresses in Step 4, stays frozen in Step 5!)
+      // For Loop Knot (lure-ring), keep an OPEN ±1 cm swimming loop between the nose ring and knot!
+      const isLureLoop = ctx === "lure-ring";
       const cinchRatio = idx >= 3 ? cinchTensionRef.current / 100 : 0;
-      const coilStartX = COIL_START_X - cinchRatio * 52;
+      const coilStartX = isLureLoop
+        ? COIL_START_X + 36 - cinchRatio * 22
+        : COIL_START_X - cinchRatio * 52;
       const coilSpacing = baseSpacing - cinchRatio * (baseSpacing - 11.2);
       const coilRadiusY = 22 - cinchRatio * 9.5;
       const knotEndX = coilStartX + targetTurns * coilSpacing;
@@ -687,9 +691,17 @@ export function ContinuousKnotStage({
       });
 
       // Eye-entry strand ONLY renders starting Step 2 (NEVER shows a stiff duplicate arc during Step 1!)
+      // For Loop Knot (lure-ring), render a full OPEN oval swimming loop instead of closing onto the nose ring!
       if (idx >= 1) {
-        const entryD = `M ${ANCHOR.x} ${ANCHOR.y} Q ${(ANCHOR.x + coilStartX) * 0.5} ${ANCHOR.y - 26 + cinchRatio * 14} ${coilStartX} ${localLineY - coilRadiusY}`;
-        setEyeEntryPath(entryD);
+        if (isLureLoop) {
+          const midX = (ANCHOR.x + coilStartX) * 0.5;
+          const ry = 22 - cinchRatio * 4;
+          const entryD = `M ${coilStartX.toFixed(1)} ${(localLineY - 5).toFixed(1)} C ${midX.toFixed(1)} ${(localLineY - ry * 1.45).toFixed(1)} ${(ANCHOR.x - 10).toFixed(1)} ${(ANCHOR.y - ry * 0.7).toFixed(1)} ${ANCHOR.x.toFixed(1)} ${ANCHOR.y.toFixed(1)} C ${(ANCHOR.x - 10).toFixed(1)} ${(ANCHOR.y + ry * 0.7).toFixed(1)} ${midX.toFixed(1)} ${(localLineY + ry * 1.45).toFixed(1)} ${coilStartX.toFixed(1)} ${(localLineY + 5).toFixed(1)}`;
+          setEyeEntryPath(entryD);
+        } else {
+          const entryD = `M ${ANCHOR.x} ${ANCHOR.y} Q ${(ANCHOR.x + coilStartX) * 0.5} ${ANCHOR.y - 26 + cinchRatio * 14} ${coilStartX} ${localLineY - coilRadiusY}`;
+          setEyeEntryPath(entryD);
+        }
       } else {
         setEyeEntryPath("");
       }
@@ -870,12 +882,13 @@ export function ContinuousKnotStage({
         }
       }
 
-      // Hook spring physics
+      // Hook spring physics (Loop Knot lure gently swims with natural wobble in Steps 4–5!)
+      const swimWobble = ctx === "lure-ring" && idx >= 3 ? Math.sin(wobbleRef.current * 0.65) * 6.5 : 0;
       const hookTarget =
         (blueNodes[bIdx]?.y ?? ANCHOR.y) - ANCHOR.y;
       stepSpring1D(
         hookSpringRef.current,
-        Math.max(-12, Math.min(12, hookTarget * 0.45 + vibrate * 1.4)),
+        Math.max(-14, Math.min(14, hookTarget * 0.45 + vibrate * 1.4 + swimWobble)),
         0.15,
         0.8
       );
@@ -1284,9 +1297,24 @@ export function ContinuousKnotStage({
           <CalloutPill
             x={THREAD_EXIT_TARGET.x}
             y={254}
-            text={threadPassedEye ? "Tarik ke Sini!" : "Sisakan ±15 cm"}
+            text={
+              threadPassedEye
+                ? "Tarik ke Sini!"
+                : ctx === "lure-ring"
+                  ? "Ruang Gelang ±1 cm"
+                  : "Sisakan ±15 cm"
+            }
             bg={threadPassedEye ? "#15803d" : "#d97706"}
             border="#fef3c7"
+          />
+        )}
+        {ctx === "lure-ring" && stepIdx >= 3 && (
+          <CalloutPill
+            x={198}
+            y={114}
+            text="Gelang Bebas ±1 cm"
+            bg="#0284c7"
+            border="#bae6fd"
           />
         )}
 

@@ -3,21 +3,25 @@
 import { useEffect, useState } from "react";
 import { KNOT_LIST, KNOTS } from "@/data/knots";
 import { DOJO_KNOT_STEPS } from "@/data/craft-steps";
+import { RIGS } from "@/data/rigs";
 import {
   DEFAULT_PROGRESS,
   loadProgress,
   recordDojoCompletion,
+  recordRigCompletion,
   resetProgress,
   saveProgress,
 } from "@/lib/storage";
 import { playBackHome, playSelectKnot, playToggleSound } from "@/lib/sound";
 import { CookingMamaWorkshop } from "@/components/cooking-mama/CookingMamaWorkshop";
 import { MainMenuScreen } from "@/components/game/MainMenuScreen";
-import type { GameProgress, KnotId } from "@/types/game";
+import { RigBuilderScreen } from "@/components/game/RigBuilderScreen";
+import type { GameMode, GameProgress, KnotId } from "@/types/game";
 
 export function RakitPancingApp() {
-  const [screen, setScreen] = useState<"menu" | "play">("menu");
+  const [screen, setScreen] = useState<"menu" | "play" | "rig">("menu");
   const [activeKnotId, setActiveKnotId] = useState<KnotId>(KNOT_LIST[0].id);
+  const [activeRigId, setActiveRigId] = useState<string>(RIGS[0].id);
   const [workshopKey, setWorkshopKey] = useState(0);
   const [progress, setProgress] = useState<GameProgress>(DEFAULT_PROGRESS);
   const [hydrated, setHydrated] = useState(false);
@@ -43,12 +47,22 @@ export function RakitPancingApp() {
       ? KNOT_LIST[activeIndex + 1]
       : KNOT_LIST[0];
 
+  const knotStarsEarned = KNOT_LIST.reduce(
+    (sum, knot) => sum + (progress.dojoKnots[knot.id]?.bestStars ?? 0),
+    0
+  );
+  const rigStarsEarned = RIGS.reduce(
+    (sum, rig) => sum + (progress.rigs[rig.id]?.bestStars ?? 0),
+    0
+  );
+
   const knotStars = {
-    earned: KNOT_LIST.reduce(
-      (sum, knot) => sum + (progress.dojoKnots[knot.id]?.bestStars ?? 0),
-      0
-    ),
+    earned: knotStarsEarned,
     max: KNOT_LIST.length * 3,
+  };
+  const totalMenuStars = {
+    earned: knotStarsEarned + rigStarsEarned,
+    max: KNOT_LIST.length * 3 + RIGS.length * 3,
   };
 
   function handleSelectKnot(knotId: KnotId, options?: { silent?: boolean }) {
@@ -60,8 +74,12 @@ export function RakitPancingApp() {
   }
 
   function handleStartPlay(knotId: KnotId) {
-    // MainMenuScreen already plays a tailored start/select sound.
     handleSelectKnot(knotId, { silent: true });
+    setScreen("play");
+  }
+
+  function handleOpenKnotFromRig(knotId: KnotId) {
+    handleSelectKnot(knotId);
     setScreen("play");
   }
 
@@ -89,9 +107,14 @@ export function RakitPancingApp() {
     );
   }
 
+  function handleRigComplete(rigId: string, mode: GameMode, mistakes: number) {
+    setProgress((prev) => recordRigCompletion(prev, rigId, mode, mistakes));
+  }
+
   function handleResetAll() {
     setProgress(resetProgress());
     setActiveKnotId(KNOT_LIST[0].id);
+    setActiveRigId(RIGS[0].id);
     setWorkshopKey((k) => k + 1);
   }
 
@@ -99,11 +122,30 @@ export function RakitPancingApp() {
     return (
       <MainMenuScreen
         knots={KNOT_LIST}
+        rigCount={RIGS.length}
         recommendedKnot={recommendedKnot}
         dojoProgress={progress.dojoKnots}
-        knotStars={knotStars}
+        knotStars={totalMenuStars}
         muted={progress.soundMuted}
         onStartPlay={handleStartPlay}
+        onOpenRigBuilder={() => setScreen("rig")}
+        onToggleMute={handleToggleMute}
+        onResetAll={handleResetAll}
+      />
+    );
+  }
+
+  if (screen === "rig") {
+    return (
+      <RigBuilderScreen
+        rigs={RIGS}
+        activeRigId={activeRigId}
+        progress={progress}
+        muted={progress.soundMuted}
+        onSelectRig={setActiveRigId}
+        onCompleteRig={handleRigComplete}
+        onBackToMenu={handleBackToMenu}
+        onOpenKnot={handleOpenKnotFromRig}
         onToggleMute={handleToggleMute}
         onResetAll={handleResetAll}
       />
@@ -133,6 +175,7 @@ export function RakitPancingApp() {
           primaryCtaLabel={`Lanjut: ${nextKnot.name}`}
           knots={KNOT_LIST}
           activeKnotId={activeKnot.id}
+          activeKnot={activeKnot}
           dojoProgress={progress.dojoKnots}
           knotStars={knotStars}
           onSelectKnot={handleSelectKnot}

@@ -16,6 +16,7 @@ import {
   X,
 } from "lucide-react";
 import { calculateMedal, gradeStep } from "@/lib/gesture-engine";
+import { evaluateKnotIntegrity } from "@/lib/knot-strength";
 import {
   playClick,
   playCloseModal,
@@ -24,6 +25,9 @@ import {
   playOpenMenu,
 } from "@/lib/sound";
 import { ContinuousKnotStage } from "@/components/cooking-mama/ContinuousKnotStage";
+import { DropperLoopStage } from "@/components/cooking-mama/DropperLoopStage";
+import { FgKnotStage } from "@/components/cooking-mama/FgKnotStage";
+import { KnotLoadTestOverlay } from "@/components/cooking-mama/KnotLoadTestOverlay";
 import type {
   CraftStep,
   DojoProgress,
@@ -42,6 +46,7 @@ interface CookingMamaWorkshopProps {
   primaryCtaLabel: string;
   knots: KnotDefinition[];
   activeKnotId: KnotId;
+  activeKnot?: KnotDefinition;
   dojoProgress: Record<string, DojoProgress>;
   knotStars: { earned: number; max: number };
   onSelectKnot: (knotId: KnotId) => void;
@@ -72,6 +77,7 @@ export function CookingMamaWorkshop({
   primaryCtaLabel,
   knots,
   activeKnotId,
+  activeKnot,
   dojoProgress,
   knotStars,
   onSelectKnot,
@@ -84,24 +90,41 @@ export function CookingMamaWorkshop({
   const [stepIdx, setStepIdx] = useState(0);
   const [sessionKey, setSessionKey] = useState(0);
   const [results, setResults] = useState<StepResult[]>([]);
+  const [assistedFlags, setAssistedFlags] = useState<boolean[]>([]);
   const [totalMistakes, setTotalMistakes] = useState(0);
   const [stamp, setStamp] = useState<{ label: string; score: number } | null>(null);
   const [liveHint, setLiveHint] = useState(steps[0]?.coachCue ?? "");
   const [infoOpen, setInfoOpen] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [loadTesting, setLoadTesting] = useState(false);
   const [finished, setFinished] = useState(false);
+  const [forcedBronze, setForcedBronze] = useState(false);
 
   const currentStep = steps[stepIdx];
+  const resolvedKnot: KnotDefinition = activeKnot ??
+    knots.find((k) => k.id === activeKnotId) ?? {
+      id: activeKnotId,
+      name: title,
+      tagline: lessonSummary,
+      bestFor: "",
+      difficulty: "Pemula",
+      steps: [],
+      lineSpec: "Monofilamen 12 lb",
+      targetLoadKg: 4.5,
+    };
 
   function resetKnot() {
     playClick(muted);
     setStepIdx(0);
     setSessionKey((k) => k + 1);
     setResults([]);
+    setAssistedFlags([]);
     setTotalMistakes(0);
     setStamp(null);
     setLiveHint(steps[0]?.coachCue ?? "");
+    setLoadTesting(false);
     setFinished(false);
+    setForcedBronze(false);
     setInfoOpen(false);
   }
 
@@ -110,7 +133,7 @@ export function CookingMamaWorkshop({
     zone?: "good" | "perfect";
     assisted?: boolean;
   }) {
-    if (!currentStep || stamp || finished) return;
+    if (!currentStep || stamp || loadTesting || finished) return;
     const graded = gradeStep(
       outcome.mistakes,
       Boolean(outcome.assisted),
@@ -125,33 +148,59 @@ export function CookingMamaWorkshop({
         score: graded.score,
       },
     ];
+    const nextAssisted = [...assistedFlags, Boolean(outcome.assisted)];
     const nextMistakes = totalMistakes + outcome.mistakes;
 
     setResults(nextResults);
+    setAssistedFlags(nextAssisted);
     setTotalMistakes(nextMistakes);
     setStamp({ label: graded.label, score: graded.score });
 
     setTimeout(() => {
       setStamp(null);
       if (stepIdx + 1 >= steps.length) {
-        const final = calculateMedal(nextResults.map((r) => r.score));
-        playMedalFanfare(muted, final.medal);
-        setFinished(true);
-        onSessionComplete({
-          stars: final.stars,
-          medal: final.medal,
-          averageScore: final.averageScore,
-          mistakes: nextMistakes,
-        });
+        // Proceed to Jeremy Wade interactive Load Test before awarding Medal!
+        setLoadTesting(true);
       } else {
         const nextIdx = stepIdx + 1;
         setStepIdx(nextIdx);
         setLiveHint(steps[nextIdx].coachCue);
       }
-    }, 680);
+    }, 640);
   }
 
-  const finalSummary = calculateMedal(results.map((r) => r.score));
+  function completeSession(overrideBronze = false) {
+    setLoadTesting(false);
+    setForcedBronze(overrideBronze);
+    const final = calculateMedal(results.map((r) => r.score));
+    const stars = overrideBronze ? (1 as const) : final.stars;
+    const medal = overrideBronze ? ("bronze" as const) : final.medal;
+    const avg = overrideBronze ? Math.min(final.averageScore, 65) : final.averageScore;
+    playMedalFanfare(muted, medal);
+    setFinished(true);
+    onSessionComplete({
+      stars,
+      medal,
+      averageScore: avg,
+      mistakes: totalMistakes,
+    });
+  }
+
+  const evaluation = evaluateKnotIntegrity(
+    results,
+    resolvedKnot.targetLoadKg ?? 4.5,
+    assistedFlags
+  );
+  const rawSummary = calculateMedal(results.map((r) => r.score));
+  const finalSummary = forcedBronze
+    ? {
+        ...rawSummary,
+        medal: "bronze" as const,
+        stars: 1 as const,
+        averageScore: Math.min(rawSummary.averageScore, 65),
+        title: "Simpul Cukup (Perlu Latihan)",
+      }
+    : rawSummary;
   const medalFilter =
     finalSummary.medal === "gold"
       ? ""
@@ -161,18 +210,40 @@ export function CookingMamaWorkshop({
 
   return (
     <div className="relative w-full h-full overflow-hidden select-none">
-      {/* FULL-BLEED CONTINUOUS PHYSICS STAGE (NEVER unmounts between Steps 1 → 5!) */}
-      {!finished && currentStep && (
+      {/* FULL-BLEED AUTHENTIC STAGE (Dedicated per knot type!) */}
+      {!finished && !loadTesting && currentStep && (
         <div className="absolute inset-0 w-full h-full">
-          <ContinuousKnotStage
-            key={`${activeKnotId}-${sessionKey}`}
-            steps={steps}
-            stepIdx={stepIdx}
-            muted={muted}
-            disabled={Boolean(stamp) || drawerOpen || infoOpen}
-            onStepComplete={handleStepComplete}
-            onHintChange={(hint) => setLiveHint(hint)}
-          />
+          {activeKnotId === "dropper-loop" ? (
+            <DropperLoopStage
+              key={`${activeKnotId}-${sessionKey}`}
+              steps={steps}
+              stepIdx={stepIdx}
+              muted={muted}
+              disabled={Boolean(stamp) || drawerOpen || infoOpen}
+              onStepComplete={handleStepComplete}
+              onHintChange={(hint) => setLiveHint(hint)}
+            />
+          ) : activeKnotId === "fg-knot" ? (
+            <FgKnotStage
+              key={`${activeKnotId}-${sessionKey}`}
+              steps={steps}
+              stepIdx={stepIdx}
+              muted={muted}
+              disabled={Boolean(stamp) || drawerOpen || infoOpen}
+              onStepComplete={handleStepComplete}
+              onHintChange={(hint) => setLiveHint(hint)}
+            />
+          ) : (
+            <ContinuousKnotStage
+              key={`${activeKnotId}-${sessionKey}`}
+              steps={steps}
+              stepIdx={stepIdx}
+              muted={muted}
+              disabled={Boolean(stamp) || drawerOpen || infoOpen}
+              onStepComplete={handleStepComplete}
+              onHintChange={(hint) => setLiveHint(hint)}
+            />
+          )}
         </div>
       )}
 
@@ -227,6 +298,12 @@ export function CookingMamaWorkshop({
               {stepIdx + 1}/{steps.length}
             </span>
             <span className="truncate max-w-[180px]">{currentStep.title}</span>
+          </div>
+        )}
+
+        {resolvedKnot.lineSpec && (
+          <div className="hidden md:inline-flex items-center px-3 py-1.5 rounded-2xl bg-[#fef3c7]/95 border-2 border-[#f59e0b] text-[#92400e] text-[11px] font-black shadow">
+            {resolvedKnot.lineSpec}
           </div>
         )}
       </div>
@@ -291,7 +368,7 @@ export function CookingMamaWorkshop({
       </div>
 
       {/* BOTTOM-CENTER MINIMAL 1-LINE CUE PILL */}
-      {!finished && liveHint && !infoOpen && !drawerOpen && (
+      {!finished && !loadTesting && liveHint && !infoOpen && !drawerOpen && (
         <div className="pointer-events-none absolute bottom-4 left-1/2 -translate-x-1/2 z-10 w-[min(92vw,600px)] flex justify-center">
           <div className="px-4 py-2 rounded-full bg-[#fffaf0]/94 backdrop-blur-md border-2 border-[#d6b384] shadow-xl text-[#1c2b36] text-xs sm:text-sm font-extrabold text-center leading-snug">
             {liveHint}
@@ -363,6 +440,12 @@ export function CookingMamaWorkshop({
             </div>
 
             <div className="space-y-2 text-xs leading-relaxed">
+              {resolvedKnot.lineNote && (
+                <div className="rounded-2xl bg-[#fefce8] border border-[#fde047] p-3 text-[#713f12]">
+                  <p className="font-black mb-0.5">🎣 Tips Pro ({resolvedKnot.lineSpec ?? "Senar"})</p>
+                  <p>{resolvedKnot.lineNote}</p>
+                </div>
+              )}
               {currentStep.whatIsIt && (
                 <div className="rounded-2xl bg-[#f0f9ff] border border-[#bae6fd] p-3">
                   <p className="font-black text-[#0369a1] mb-0.5">🔍 Ini apa?</p>
@@ -509,6 +592,18 @@ export function CookingMamaWorkshop({
             </div>
           </div>
         </div>
+      )}
+
+      {/* INTERACTIVE JEREMY WADE LOAD TEST ("UJI TARIK SIMPUL") */}
+      {loadTesting && !finished && (
+        <KnotLoadTestOverlay
+          knot={resolvedKnot}
+          evaluation={evaluation}
+          muted={muted}
+          onPass={() => completeSession(false)}
+          onRetry={resetKnot}
+          onContinueAnyway={() => completeSession(true)}
+        />
       )}
 
       {/* FLOATING HD MEDAL OVERLAY */}

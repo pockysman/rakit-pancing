@@ -47,8 +47,8 @@ describe("data integrity across catalog", () => {
     }
   });
 
-  it("contains valid glossary items and 4 mandatory knots", () => {
-    expect(KNOT_LIST).toHaveLength(4);
+  it("contains valid glossary items and 5 mandatory knots", () => {
+    expect(KNOT_LIST).toHaveLength(5);
     for (const id of GLOSSARY_COMPONENT_IDS) {
       expect(COMPONENTS[id]).toBeDefined();
     }

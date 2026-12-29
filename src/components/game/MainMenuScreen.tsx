@@ -5,7 +5,6 @@ import {
   ChevronRight,
   HelpCircle,
   Play,
-  Sparkles,
   Star,
   Volume2,
   VolumeX,
@@ -16,7 +15,6 @@ import {
   playHelpChime,
   playMenuHover,
   playOpenMenu,
-  playPreviewSoon,
   playSelectKnot,
   playStartGame,
 } from "@/lib/sound";
@@ -24,11 +22,13 @@ import type { DojoProgress, KnotDefinition, KnotId } from "@/types/game";
 
 interface MainMenuScreenProps {
   knots: KnotDefinition[];
+  rigCount: number;
   recommendedKnot: KnotDefinition;
   dojoProgress: Record<string, DojoProgress>;
   knotStars: { earned: number; max: number };
   muted: boolean;
   onStartPlay: (knotId: KnotId) => void;
+  onOpenRigBuilder: () => void;
   onToggleMute: () => void;
   onResetAll: () => void;
 }
@@ -40,15 +40,17 @@ const MEDAL_LABEL = {
   gold: "Emas",
 };
 
-type MenuModal = "none" | "knots" | "help" | "rig-soon";
+type MenuModal = "none" | "knots" | "help";
 
 export function MainMenuScreen({
   knots,
+  rigCount,
   recommendedKnot,
   dojoProgress,
   knotStars,
   muted,
   onStartPlay,
+  onOpenRigBuilder,
   onToggleMute,
   onResetAll,
 }: MainMenuScreenProps) {
@@ -59,8 +61,6 @@ export function MainMenuScreen({
       playOpenMenu(muted);
     } else if (next === "help") {
       playHelpChime(muted);
-    } else if (next === "rig-soon") {
-      playPreviewSoon(muted);
     }
     setModal(next);
   }
@@ -231,7 +231,7 @@ export function MainMenuScreen({
             <p className="text-xs sm:text-[15px] font-extrabold text-[#281a0f]">
               {knotStars.earned > 0
                 ? `"Mantap! Sudah ${knotStars.earned} bintang, lanjut latihan!"`
-                : `"Yuk belajar ikat 4 simpul wajib dari nol sampai rapi!"`}
+                : `"Yuk kuasai ${knots.length} simpul asli & ${rigCount} rangkaian pancing!"`}
             </p>
           </div>
         </div>
@@ -340,7 +340,7 @@ export function MainMenuScreen({
               </span>
             </span>
             <p className="mt-1 text-[11px] sm:text-xs font-extrabold text-[#e8f7ff] truncate">
-              Clinch, Loop, Dropper &amp; FG
+              Clinch, Loop, Dropper, Albright &amp; FG
             </p>
           </div>
           <span className="relative z-10 inline-flex items-center justify-center min-w-[44px] h-7 sm:h-8 px-2.5 rounded-full bg-[#fffbeb] border-2 border-[#112d44] text-[#035e94] text-sm font-black tabular-nums shrink-0">
@@ -352,11 +352,14 @@ export function MainMenuScreen({
           />
         </button>
 
-        {/* Button 3: BUAT RANGKAIAN (Upcoming Rig Builder Mode) */}
+        {/* Button 3: BUAT RANGKAIAN (LIVE Playable Rig Builder!) */}
         <button
           type="button"
           onMouseEnter={() => playMenuHover(muted)}
-          onClick={() => openModal("rig-soon")}
+          onClick={() => {
+            playOpenMenu(muted);
+            onOpenRigBuilder();
+          }}
           className="btn-menu-3d group w-full flex items-center gap-3.5 sm:gap-4 px-4 sm:px-5 py-3 sm:py-3.5 rounded-[22px] bg-gradient-to-b from-[#fffbf0] to-[#eee5ce] border-[#3a2516] border-b-[#b6a280] cursor-pointer text-left overflow-hidden"
         >
           <span
@@ -415,9 +418,13 @@ export function MainMenuScreen({
               Rakit kail, pelampung &amp; timah
             </p>
           </div>
-          <span className="relative z-10 inline-flex items-center justify-center px-3 py-1 rounded-full bg-gradient-to-b from-[#fbbf24] to-[#d97706] border-2 border-[#281a0f] text-[#281a0f] text-[10px] sm:text-[11px] font-black tracking-wider uppercase shrink-0">
-            Segera
+          <span className="relative z-10 inline-flex items-center justify-center min-w-[44px] h-7 sm:h-8 px-2.5 rounded-full bg-gradient-to-b from-[#d7f5ec] to-[#a7e6d4] border-2 border-[#165c52] text-[#13443e] text-xs sm:text-sm font-black tabular-nums shrink-0">
+            {rigCount}
           </span>
+          <ChevronRight
+            className="relative z-10 w-5 h-5 text-[#3a2516] shrink-0 transition-transform group-hover:translate-x-1"
+            strokeWidth={3.2}
+          />
         </button>
 
         {/* Subtle footer note */}
@@ -620,77 +627,6 @@ export function MainMenuScreen({
         </div>
       )}
 
-      {/* MODAL: BUAT RANGKAIAN (SEGERA HADIR) */}
-      {modal === "rig-soon" && (
-        <div
-          className="fixed inset-0 z-40 flex items-center justify-center p-4 bg-black/50 backdrop-blur-[2px]"
-          onClick={closeModal}
-        >
-          <div
-            className="animate-menu-in w-full max-w-md rounded-3xl border-[3px] border-[#d6b384] bg-[#fffaf0] text-[#1c2b36] p-5 shadow-2xl space-y-4"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-start justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="w-12 h-12 rounded-2xl bg-gradient-to-b from-[#d7f5ec] to-[#b0e3d6] border-2 border-[#165c52] flex items-center justify-center shrink-0">
-                  <Sparkles className="w-6 h-6 text-[#13443e]" />
-                </span>
-                <div>
-                  <span className="inline-block px-2 py-0.5 rounded-full bg-[#fef3c7] border border-[#f59e0b] text-[#92400e] text-[10px] font-black uppercase tracking-wide">
-                    Segera Hadir
-                  </span>
-                  <h2 className="text-lg font-black leading-tight mt-0.5">
-                    Mode Buat Rangkaian
-                  </h2>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={closeModal}
-                aria-label="Tutup info Buat Rangkaian"
-                className="p-1.5 rounded-xl bg-[#f4ead8] hover:bg-[#e5d3b3] cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs sm:text-sm text-[#4a5568] leading-relaxed">
-              Di proyek tahap berikutnya, kamu bakal bisa merakit rangkaian
-              pancing lengkap sendiri—memilih kombinasi{" "}
-              <strong className="text-[#1c2b36]">
-                kail, pelampung, timah, dan kili-kili
-              </strong>{" "}
-              untuk berbagai teknik memancing.
-            </p>
-
-            <div className="rounded-2xl bg-[#f0fdf4] border border-[#bbf7d0] p-3 text-xs text-[#166534] font-semibold">
-              Sebelum itu, yuk kuasai dulu 4 simpul wajib supaya rangkaianmu
-              nanti tidak gampang putus!
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <button
-                type="button"
-                onClick={closeModal}
-                className="btn-game flex-1 py-2.5 rounded-2xl bg-[#f4ead8] border-[#c9ae80] text-[#1c2b36] text-xs font-extrabold cursor-pointer"
-              >
-                Nanti Dulu
-              </button>
-              <button
-                type="button"
-                onClick={() => {
-                  playStartGame(muted);
-                  setModal("none");
-                  onStartPlay(recommendedKnot.id);
-                }}
-                className="btn-game flex-1 py-2.5 rounded-2xl bg-[#f59e0b] border-[#b45309] text-[#281a0f] text-xs font-black cursor-pointer"
-              >
-                Latihan Simpul Dulu
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </section>
   );
 }

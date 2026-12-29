@@ -111,5 +111,29 @@ export function KnotDiagram({ id }: KnotDiagramProps) {
           </g>
         </svg>
       );
+
+    case "fg-knot":
+      return (
+        <svg viewBox="0 0 360 118" className="w-full h-auto block" role="img" aria-label="Diagram langkah FG Knot">
+          <g transform="translate(8,8)">
+            <rect x="0" y="0" width="106" height="102" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.18" />
+            <line x1="12" y1="50" x2="94" y2="50" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" />
+            <path d="M26 70 L78 30" stroke="#f59e0b" strokeWidth="2.6" strokeLinecap="round" />
+            <text x="53" y="92" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">1. Silang Lurus</text>
+          </g>
+          <g transform="translate(126,8)">
+            <rect x="0" y="0" width="106" height="102" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.18" />
+            <line x1="12" y1="50" x2="94" y2="50" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" />
+            <path d="M28 40 L38 60 L48 40 L58 60 L68 40 L78 60" stroke="#f59e0b" strokeWidth="2.5" fill="none" strokeLinejoin="round" />
+            <text x="53" y="92" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">2. Anyam Silang</text>
+          </g>
+          <g transform="translate(244,8)">
+            <rect x="0" y="0" width="108" height="102" rx="10" fill="none" stroke="currentColor" strokeOpacity="0.18" />
+            <line x1="12" y1="50" x2="96" y2="50" stroke="#0284c7" strokeWidth="4" strokeLinecap="round" />
+            <rect x="30" y="45" width="46" height="10" rx="5" fill="#16a34a" stroke="#15803d" strokeWidth="1.5" />
+            <text x="54" y="92" textAnchor="middle" fill="currentColor" fontSize="12" fontWeight="600">3. Half Hitch</text>
+          </g>
+        </svg>
+      );
   }
 }

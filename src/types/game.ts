@@ -61,7 +61,8 @@ export type KnotId =
   | "improved-clinch"
   | "loop-knot"
   | "dropper-loop"
-  | "fg-albright";
+  | "fg-albright"
+  | "fg-knot";
 
 export interface TackleComponent {
   id: ComponentId;
@@ -85,7 +86,12 @@ export interface SimCallout {
   detail: string;
 }
 
-export type KnotVisualContext = "hook-eye" | "lure-ring" | "mid-line" | "pe-leader";
+export type KnotVisualContext =
+  | "hook-eye"
+  | "lure-ring"
+  | "mid-line"
+  | "pe-leader"
+  | "fg-straight";
 
 export interface CraftStep {
   id: string;
@@ -149,6 +155,9 @@ export interface KnotDefinition {
   bestFor: string;
   difficulty: Difficulty;
   steps: string[];
+  lineSpec?: string;
+  lineNote?: string;
+  targetLoadKg?: number;
 }
 
 export interface SpotChallenge {
